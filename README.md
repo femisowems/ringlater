@@ -16,10 +16,18 @@ teal underline; click, or Tab + Enter) — and shows a small popup first:
 
 Every choice creates a **receipt** (reference like `RL-7K2Q`, timestamp,
 number, website, reason/detail) with two texts: your proof, and a note for the
-other side explaining why you called and how to return the call. Receipts live
+other side. The note leads with who you are and your callback number (when
+you've added them in Options), asks plainly — “Hi, it's Alex, (437) 555-0100.
+Could we speak Thu, Dec 31 at 3:22 PM? Re: Existing job - Testing 123. Sent
+with RingLater (ref RL-QT7J).” — and puts the reference last. Receipts live
 in the toolbar popup, where you can copy them or open your messaging app with
 the note prefilled (“Text it to them”). The receipt screen shows one text at
 a time behind a [Your proof | Note for them] toggle.
+
+Every SMS scenario across the call lifecycle (creation, confirmation,
+reminders, reschedule/cancel, outcomes, expiry, compliance, owner alerts)
+is mapped in [docs/SMS-TEMPLATES.md](docs/SMS-TEMPLATES.md), with the MVP
+set for a hosted receipt page.
 
 Emergency numbers (911, 112, 999, …) are **never** intercepted — they dial
 directly. A “Just dial” path is always one click away, and you can turn
@@ -27,7 +35,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.3.0.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.3.1.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -87,7 +95,7 @@ cross-origin read.
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.3.0)
+## Honest limits (v0.3.1)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can
@@ -104,6 +112,9 @@ cross-origin read.
   on canvas rather than DOM text, so plain-text detection may not see
   numbers inside the Docs editor. Use select + right-click
   **“RingLater this number”** there.
+- **Receipt times are your device's local time**, with no timezone
+  abbreviation (abbreviations are ambiguous across regions). If the other
+  side is in a different timezone, say so in the detail line.
 - **Answered vs. missed cannot be detected** from a plain `tel:` dial.
   Call-now receipts log the attempt and your note before dialling, so the
   context exists either way.

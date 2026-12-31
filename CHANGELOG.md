@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.1 — 2026-12-31
+
+- SMS receipt copy rewrite. The note for them now leads with who you are
+  and your callback number (when provided) and asks plainly — “Hi, it's
+  Alex, (437) 555-0100. Could we speak Thu, Dec 31 at 3:22 PM? Re: Existing
+  job - Testing 123. Sent with RingLater (ref RL-QT7J).” — instead of the
+  anonymous, ref-first “A caller asked to speak at … If you missed it”.
+  The missed-call line now appears only on Call-now notes (“If we miss each
+  other, please call me back”), never before a scheduled time. Your proof
+  is a concise confirmation (number, time, reason, ref, T-5 reminder).
+  Trailing punctuation in the detail is normalized (no “123....”), and the
+  templates use plain ASCII punctuation with no emoji, so a typical note
+  fits two GSM SMS segments. Reminder notifications use the same voice.
+  Times remain device-local with no timezone abbreviation (documented in
+  README). No manage/reschedule link yet — that needs the web app.
+
 ## 0.3.0 — 2026-12-31
 
 - Plain-text phone number detection: clear phone shapes in page text

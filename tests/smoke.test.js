@@ -51,25 +51,60 @@ check('extracts from selected text', () => {
 check('receipt ref format', () => {
   assert(/^RL-[A-Z2-9]{4}$/.test(Lib.makeRef(() => 0)));
 });
-check('receipt texts include reason, detail, callback', () => {
+check('scheduled note: who + callback first, clear ask, ref last', () => {
   const r = {
-    ref: 'RL-TEST', createdAt: Date.now(), choice: '30',
-    scheduledFor: Date.now() + 30 * 60000, display: '(403) 555-0148',
-    host: 'example.com', reason: 'Quote', detail: 'Kitchen sink leaking',
+    ref: 'RL-QT7J', createdAt: Date.now(), choice: '15',
+    scheduledFor: Date.now() + 15 * 60000, display: '+1 (403) 555-0148',
+    host: 'mail.zoho.com', reason: 'Existing job', detail: 'Testing 123....',
     name: 'Alex', mobile: '(437) 555-0100'
   };
   const t = Lib.receiptTexts(r);
-  assert(t.caller.includes('RL-TEST') && t.caller.includes('Quote'));
-  assert(t.recipient.includes('Alex') && t.recipient.includes('Kitchen sink leaking'));
-  assert(t.recipient.includes('(437) 555-0100'));
+  assert(t.recipient.startsWith("Hi, it's Alex, (437) 555-0100. Could we speak "));
+  assert(t.recipient.includes(' at '), 'day at time phrasing');
+  assert(t.recipient.includes('Re: Existing job - Testing 123.'));
+  assert(t.recipient.endsWith('Sent with RingLater (ref RL-QT7J).'), 'ref at end');
+  assert(!t.recipient.includes('missed'), 'no missed-it line before the call');
+  assert(!t.recipient.includes('....') && !t.caller.includes('....'), 'dots normalized');
+  assert(t.caller.startsWith('RingLater proof (ref RL-QT7J): You scheduled a call to +1 (403) 555-0148'));
+  assert(t.caller.includes('Reminder 5 min before.'));
+  // SMS-length aware: typical note fits two GSM segments, plain ASCII only
+  assert(t.recipient.length <= 306, 'within two GSM segments: ' + t.recipient.length);
+  assert(/^[\x00-\x7F]*$/.test(t.recipient), 'no emoji / unicode punctuation');
 });
-check('call-now receipt wording', () => {
+check('scheduled note degrades without name/mobile', () => {
+  const base = {
+    ref: 'RL-BBBB', createdAt: Date.now(), choice: '30',
+    scheduledFor: Date.now() + 30 * 60000, display: '(403) 555-0148',
+    host: '', reason: 'Quote', detail: '', name: '', mobile: ''
+  };
+  const anon = Lib.receiptTexts(base).recipient;
+  assert(anon.startsWith('Hi, could we speak '), anon);
+  assert(!anon.includes('A caller') && !anon.includes('()'), anon);
+  const mobileOnly = Lib.receiptTexts({ ...base, mobile: '(437) 555-0100' }).recipient;
+  assert(mobileOnly.includes('My number is (437) 555-0100.'), mobileOnly);
+  const nameOnly = Lib.receiptTexts({ ...base, name: 'Alex' }).recipient;
+  assert(nameOnly.startsWith("Hi, it's Alex. Could we speak "), nameOnly);
+  const bare = Lib.receiptTexts({ ...base, reason: '', detail: '  spaced   out... ' }).recipient;
+  assert(bare.includes('Re: spaced out.'), bare);
+  const noReason = Lib.receiptTexts({ ...base, reason: '', detail: '' }).recipient;
+  assert(!noReason.includes('Re:'), noReason);
+});
+check('call-now note: missed line only here', () => {
   const t = Lib.receiptTexts({
     ref: 'RL-AAAA', createdAt: Date.now(), choice: 'now', scheduledFor: null,
-    display: '(403) 555-0148', host: '', reason: '', detail: '', name: '', mobile: ''
+    display: '(403) 555-0148', host: '', reason: 'Billing', detail: 'Invoice 42..',
+    name: 'Alex', mobile: '(437) 555-0100'
   });
-  assert(t.caller.includes('proof of the call attempt'));
-  assert(t.recipient.includes('return the call'));
+  assert(t.recipient.startsWith("Hi, it's Alex, (437) 555-0100 - calling now about Billing - Invoice 42."));
+  assert(t.recipient.includes('If we miss each other, please call me back.'));
+  assert(t.recipient.endsWith('Sent with RingLater (ref RL-AAAA).'));
+  assert(t.caller.includes('proof of the attempt'));
+  const anon = Lib.receiptTexts({
+    ref: 'RL-CCCC', createdAt: Date.now(), choice: 'now', scheduledFor: null,
+    display: '(403) 555-0148', host: '', reason: '', detail: '', name: '', mobile: '(437) 555-0100'
+  }).recipient;
+  assert(anon.startsWith('Hi, calling now.'), anon);
+  assert(anon.includes('please call me back at (437) 555-0100.'), anon);
 });
 
 // Settings helpers

@@ -209,15 +209,17 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     var title = kind === 'soon'
       ? 'RingLater: call in 5 minutes'
       : 'RingLater: time to call ' + item.display;
-    var bits = [item.display];
-    if (item.reason) bits.push(item.reason);
-    if (item.detail) bits.push(item.detail);
+    var about = [Lib.cleanText(item.reason), Lib.cleanText(item.detail)]
+      .filter(Boolean).join(' - ');
+    var bits = kind === 'soon' ? [item.display] : [];
+    if (about) bits.push('Re: ' + about);
     if (item.host) bits.push('via ' + item.host);
+    bits.push('ref ' + item.ref);
     chrome.notifications.create('rl-note-' + kind + '-' + id, {
       type: 'basic',
       iconUrl: 'icons/icon128.png',
       title: title,
-      message: bits.join(' · ') + ' (' + item.ref + ')',
+      message: bits.join(' · '),
       priority: 2,
       requireInteraction: kind === 'due'
     });

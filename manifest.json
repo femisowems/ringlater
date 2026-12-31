@@ -25,7 +25,7 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "Click a phone number on a website — link or plain text — get a popup with choices \u2014 call now, in 15/30/60 minutes, or book \u2014 instead of the phone app opening straight away. Every choice leaves a receipt.",
+  "description": "Click a phone number on a website — link or plain text — get a popup with choices — call now, in 15/30/60 minutes, or book \u2014 instead of the phone app opening straight away. Every choice leaves a receipt.",
   "icons": {
     "128": "icons/icon128.png",
     "16": "icons/icon16.png",
@@ -41,7 +41,7 @@
     "notifications",
     "contextMenus"
   ],
-  "version": "0.3.0",
+  "version": "0.3.1",
   "optional_host_permissions": [
     "https://*/*",
     "http://localhost/*",

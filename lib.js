@@ -184,21 +184,66 @@
     return choice;
   }
 
+  /* Tidy user-typed receipt fields for SMS: collapse whitespace and drop
+     trailing punctuation so "Testing 123...." never becomes "123...." plus
+     the template's own full stop. */
+  function cleanText(s) {
+    return String(s == null ? '' : s)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/[\s.,;:!?…]+$/, '');
+  }
+
+  /* "Thu, Dec 31 at 3:22 PM" — device-local time, no timezone abbreviation
+     (abbreviations are ambiguous across regions; see README limits). */
+  function fmtWhenAt(ts) {
+    var d = new Date(ts);
+    var day = d.toLocaleDateString(undefined, {
+      weekday: 'short', month: 'short', day: 'numeric'
+    });
+    return day + ' at ' + fmtTime(ts);
+  }
+
   /* Build the two receipt texts. The extension cannot send SMS by itself;
-     these are shown, copyable, and usable via an sms: link or a webhook. */
+     these are shown, copyable, and usable via an sms: link or a webhook.
+     Voice: friendly, who + callback number first, clear ask, ref last.
+     Plain ASCII punctuation only (no emoji / em dashes) so a typical note
+     stays within two GSM SMS segments. */
   function receiptTexts(r) {
-    var when = r.choice === 'now'
-      ? 'called at ' + fmtTime(r.createdAt)
-      : 'scheduled for ' + fmtWhen(r.scheduledFor);
-    var reasonLine = r.reason ? ' Reason: ' + r.reason + (r.detail ? ' — ' + r.detail : '') + '.' : (r.detail ? ' Note: ' + r.detail + '.' : '');
-    var caller = 'RingLater receipt ' + r.ref + ': You ' + when + ' — ' + r.display +
-      (r.host ? ' (via ' + r.host + ')' : '') + '.' + reasonLine +
-      ' Keep this as proof of the call' + (r.choice === 'now' ? ' attempt.' : '.');
-    var who = r.name ? r.name : 'A caller';
-    var callback = r.mobile ? ' Call back: ' + r.mobile + '.' : '';
-    var recipient = 'RingLater ' + r.ref + ': ' + who + ' ' +
-      (r.choice === 'now' ? 'called you at ' + fmtTime(r.createdAt) : 'asked to speak at ' + fmtWhen(r.scheduledFor)) +
-      '.' + reasonLine + callback + ' If you missed it, please return the call.';
+    var name = cleanText(r.name);
+    var mobile = cleanText(r.mobile);
+    var reason = cleanText(r.reason);
+    var detail = cleanText(r.detail);
+    var about = reason && detail ? reason + ' - ' + detail : (reason || detail);
+    var reLine = about ? ' Re: ' + about + '.' : '';
+    var signOff = ' Sent with RingLater (ref ' + r.ref + ').';
+    /* "(437) 555-0100" already carries parentheses; don't double them. */
+    var callbackSuffix = !mobile ? ''
+      : (mobile.charAt(0) === '(' ? ', ' + mobile : ' (' + mobile + ')');
+    var caller, recipient;
+
+    if (r.choice === 'now') {
+      caller = 'RingLater proof (ref ' + r.ref + '): You called ' + r.display +
+        (r.host ? ' (via ' + r.host + ')' : '') + ' at ' + fmtTime(r.createdAt) + '.' +
+        reLine + ' Keep this as proof of the attempt.';
+      var introNow = name
+        ? "Hi, it's " + name + callbackSuffix + ' - calling now'
+        : 'Hi, calling now';
+      var callbackNow = mobile && !name
+        ? ' If we miss each other, please call me back at ' + mobile + '.'
+        : ' If we miss each other, please call me back.';
+      recipient = introNow + (about ? ' about ' + about : '') + '.' + callbackNow + signOff;
+    } else {
+      caller = 'RingLater proof (ref ' + r.ref + '): You scheduled a call to ' + r.display +
+        (r.host ? ' (via ' + r.host + ')' : '') + ' for ' + fmtWhenAt(r.scheduledFor) + '.' +
+        reLine + ' Reminder 5 min before.';
+      var intro = name
+        ? "Hi, it's " + name + callbackSuffix + '. Could we speak '
+        : 'Hi, could we speak ';
+      var myNumber = mobile && !name ? ' My number is ' + mobile + '.' : '';
+      recipient = intro + fmtWhenAt(r.scheduledFor) + '?' +
+        myNumber + reLine + signOff;
+    }
     return { caller: caller, recipient: recipient };
   }
 
@@ -321,7 +366,9 @@
     findPhoneNumbers: findPhoneNumbers,
     makeRef: makeRef,
     fmtWhen: fmtWhen,
+    fmtWhenAt: fmtWhenAt,
     fmtTime: fmtTime,
+    cleanText: cleanText,
     choiceLabel: choiceLabel,
     receiptTexts: receiptTexts,
     isExcluded: isExcluded,
