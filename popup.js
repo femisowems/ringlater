@@ -5,6 +5,44 @@
   var historyEl = document.getElementById('history');
   var statusEl = document.getElementById('status');
   var enabledEl = document.getElementById('enabled');
+  var versionEl = document.getElementById('version');
+  var updateStatusEl = document.getElementById('update-status');
+  var updateBadgeEl = document.getElementById('update-badge');
+  var downloadEl = document.getElementById('download-update');
+  var updateStepsEl = document.getElementById('update-steps');
+  var checkBtn = document.getElementById('check-update');
+  var checking = false;
+  versionEl.textContent = 'RingLater v' + chrome.runtime.getManifest().version;
+
+  function renderUpdate(u) {
+    if (checking) { updateStatusEl.textContent = 'Checking for updates…'; return; }
+    if (!u || !u.status) {
+      updateStatusEl.textContent = 'Not checked yet.';
+      updateBadgeEl.textContent = '';
+      downloadEl.hidden = true; updateStepsEl.hidden = true;
+      return;
+    }
+    var when = u.checkedAt ? ' Last checked ' + Lib.fmtWhen(u.checkedAt) + '.' : '';
+    updateStatusEl.textContent = (u.message || '') + when;
+    var available = u.status === 'update-available';
+    updateBadgeEl.textContent = available ? 'v' + u.latestVersion + ' available' : '';
+    // Download button: direct asset when the feed gave one, else the
+    // releases page (works signed-in while the repo is private). Shown
+    // whenever an update exists or the automatic check could not run.
+    var showDownload = available || u.status === 'unavailable' || u.status === 'error';
+    downloadEl.hidden = !showDownload;
+    updateStepsEl.hidden = !showDownload;
+    downloadEl.href = u.downloadUrl || u.releaseUrl || Lib.UPDATE_PAGE_URL;
+    downloadEl.textContent = available ? 'Download v' + u.latestVersion : 'Open releases on GitHub';
+  }
+  checkBtn.addEventListener('click', function () {
+    checking = true; checkBtn.disabled = true; renderUpdate(null);
+    chrome.runtime.sendMessage({ type: 'RL_CHECK_UPDATE' }, function (res) {
+      void chrome.runtime.lastError;
+      checking = false; checkBtn.disabled = false;
+      renderUpdate(res && res.updateCheck);
+    });
+  });
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -21,7 +59,8 @@
   }
 
   function render() {
-    chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {
+    chrome.storage.local.get(['settings', 'receipts', 'scheduled', 'updateCheck'], function (res) {
+      renderUpdate(res.updateCheck);
       var settings = res.settings || {};
       enabledEl.checked = settings.enabled !== false;
       var now = Date.now();

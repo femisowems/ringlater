@@ -46,6 +46,23 @@
   </label>
   <input type="url" id="webhook" placeholder="https://your-endpoint.example/ringlater">
 
+  <h2 style="margin-top:28px">Updates</h2>
+  <p class="note" id="version-line"></p>
+  <label class="check">
+    <input type="checkbox" id="auto-update">
+    <span><strong>Check for updates automatically</strong><br>
+    Once a day, RingLater asks GitHub whether a newer release exists and
+    badges the toolbar icon if so. No user data is sent. Chrome only
+    auto-installs updates from the Web Store, so updating is one download
+    plus a reload — the button below starts it.</span>
+  </label>
+  <div class="row" style="margin-top:14px">
+    <button id="check-update">Check for updates</button>
+    <a class="btn primary" id="download-update" href="https://github.com/femisowems/ringlater/releases/latest" target="_blank" rel="noopener" hidden>Download update</a>
+  </div>
+  <p class="note" id="update-status" role="status" style="margin-top:10px"></p>
+  <p class="note" id="update-steps" hidden>Then: unzip into the same folder RingLater lives in (replace the files), open <b>chrome://extensions</b> and tap <b>Reload</b> on RingLater.</p>
+
   <div class="row" style="margin-top:20px">
     <button id="save" class="primary">Save options</button>
     <span class="note saved" id="saved" role="status"></span>

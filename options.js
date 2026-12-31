@@ -6,8 +6,36 @@
     name: document.getElementById('name'),
     mobile: document.getElementById('mobile'),
     excluded: document.getElementById('excluded'),
-    webhook: document.getElementById('webhook')
+    webhook: document.getElementById('webhook'),
+    autoUpdate: document.getElementById('auto-update')
   };
+  var version = chrome.runtime.getManifest().version;
+  document.getElementById('version-line').textContent = 'Installed version: v' + version;
+  var updateStatusEl = document.getElementById('update-status');
+  var downloadEl = document.getElementById('download-update');
+  var updateStepsEl = document.getElementById('update-steps');
+  var checkBtn = document.getElementById('check-update');
+  function renderUpdate(u) {
+    if (!u || !u.status) { updateStatusEl.textContent = 'Not checked yet.'; return; }
+    var when = u.checkedAt ? ' Last checked ' + Lib.fmtWhen(u.checkedAt) + '.' : '';
+    updateStatusEl.textContent = (u.message || '') + when;
+    var available = u.status === 'update-available';
+    var show = available || u.status === 'unavailable' || u.status === 'error';
+    downloadEl.hidden = !show;
+    updateStepsEl.hidden = !show;
+    downloadEl.href = u.downloadUrl || u.releaseUrl || Lib.UPDATE_PAGE_URL;
+    downloadEl.textContent = available ? 'Download v' + u.latestVersion : 'Open releases on GitHub';
+  }
+  chrome.storage.local.get(['updateCheck'], function (res) { renderUpdate(res.updateCheck); });
+  checkBtn.addEventListener('click', function () {
+    checkBtn.disabled = true;
+    updateStatusEl.textContent = 'Checking for updates…';
+    chrome.runtime.sendMessage({ type: 'RL_CHECK_UPDATE' }, function (res) {
+      void chrome.runtime.lastError;
+      checkBtn.disabled = false;
+      renderUpdate(res && res.updateCheck);
+    });
+  });
   var savedEl = document.getElementById('saved');
 
   chrome.storage.local.get(['settings'], function (res) {
@@ -17,6 +45,7 @@
     fields.mobile.value = s.mobile || '';
     fields.excluded.value = (s.excludedHosts || []).join('\n');
     fields.webhook.value = s.webhookUrl || '';
+    fields.autoUpdate.checked = s.autoUpdateCheck !== false;
   });
 
   document.getElementById('save').addEventListener('click', function () {
@@ -38,7 +67,8 @@
       name: fields.name.value.trim(),
       mobile: fields.mobile.value.trim(),
       excludedHosts: Lib.parseExcluded(fields.excluded.value),
-      webhookUrl: webhook
+      webhookUrl: webhook,
+      autoUpdateCheck: fields.autoUpdate.checked
     };
     function save() {
       chrome.storage.local.set({ settings: settings }, function () {

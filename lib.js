@@ -6,6 +6,13 @@
   var EMERGENCY = ['911', '112', '999', '000', '111', '110', '119', '118', '108', '100', '101', '102'];
   var REASONS = ['Quote', 'Emergency', 'Existing job', 'Billing', 'Reschedule', 'Other'];
 
+  /* Update feed: single place to change if the repo goes public or the
+     feed moves to a hosted file. While the repo is private this API URL
+     returns 404 without sign-in, which the checker reports honestly;
+     the download button still opens UPDATE_PAGE_URL in a signed-in tab. */
+  var UPDATE_FEED_URL = 'https://api.github.com/repos/femisowems/ringlater/releases/latest';
+  var UPDATE_PAGE_URL = 'https://github.com/femisowems/ringlater/releases/latest';
+
   function digitsOf(value) {
     return String(value == null ? '' : value).replace(/[^\d]/g, '');
   }
@@ -154,6 +161,76 @@
     return 'in ' + days + ' day' + (days === 1 ? '' : 's');
   }
 
+  /* --- Update checker helpers (pure; network lives in background.js) --- */
+  function parseVersion(v) {
+    var m = String(v == null ? '' : v).trim().replace(/^v/i, '')
+      .match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
+    if (!m) return null;
+    return { parts: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] || '' };
+  }
+  function compareVersions(a, b) {
+    var va = parseVersion(a), vb = parseVersion(b);
+    if (!va || !vb) return null;
+    for (var i = 0; i < 3; i++) {
+      if (va.parts[i] !== vb.parts[i]) return va.parts[i] < vb.parts[i] ? -1 : 1;
+    }
+    if (va.pre === vb.pre) return 0;
+    if (!va.pre) return 1; // release > prerelease
+    if (!vb.pre) return -1;
+    return va.pre < vb.pre ? -1 : 1;
+  }
+  function safeHttpsUrl(u) {
+    try {
+      var parsed = new URL(String(u || ''));
+      return parsed.protocol === 'https:' ? parsed.href : '';
+    } catch (e) { return ''; }
+  }
+  /* Turn a GitHub "latest release" JSON payload into an update verdict. */
+  function parseRelease(json, currentVersion) {
+    if (!json || typeof json !== 'object') return null;
+    var tag = String(json.tag_name || json.name || '').trim();
+    var latest = tag.replace(/^v/i, '');
+    if (!parseVersion(latest)) return null;
+    var assets = Array.isArray(json.assets) ? json.assets : [];
+    var zip = null;
+    assets.forEach(function (a) {
+      if (!a || !/\.zip$/i.test(a.name || '')) return;
+      if (!zip || /ringlater/i.test(a.name)) zip = a;
+    });
+    var cmp = compareVersions(latest, currentVersion);
+    return {
+      latestVersion: latest,
+      updateAvailable: cmp !== null && cmp > 0,
+      releaseUrl: safeHttpsUrl(json.html_url) || UPDATE_PAGE_URL,
+      downloadUrl: zip ? safeHttpsUrl(zip.browser_download_url) : '',
+      publishedAt: String(json.published_at || '')
+    };
+  }
+  /* Map an HTTP result to stored checker state. 404 is the expected
+     private-repo answer for an unauthenticated check. */
+  function interpretUpdateResponse(status, json, currentVersion, now) {
+    var base = { checkedAt: now, latestVersion: '', downloadUrl: '', releaseUrl: UPDATE_PAGE_URL };
+    if (status === 404) {
+      return Object.assign(base, { status: 'unavailable',
+        message: "Couldn't check automatically (the release feed needs GitHub sign-in while the repo is private). Use the download button — it opens GitHub where you're signed in." });
+    }
+    if (status !== 200) {
+      return Object.assign(base, { status: 'error',
+        message: "Couldn't check for updates (feed returned " + status + '). Try again later, or use the download button.' });
+    }
+    var rel = parseRelease(json, currentVersion);
+    if (!rel) {
+      return Object.assign(base, { status: 'error',
+        message: "Couldn't read the latest release info. Use the download button to check on GitHub." });
+    }
+    return Object.assign(base, rel, {
+      status: rel.updateAvailable ? 'update-available' : 'up-to-date',
+      message: rel.updateAvailable
+        ? 'RingLater v' + rel.latestVersion + ' is available (you have v' + currentVersion + ').'
+        : 'RingLater is up to date (v' + currentVersion + ').'
+    });
+  }
+
   global.RingLaterLib = {
     EMERGENCY: EMERGENCY,
     REASONS: REASONS,
@@ -170,6 +247,12 @@
     isExcluded: isExcluded,
     parseExcluded: parseExcluded,
     alarmPlan: alarmPlan,
-    countdown: countdown
+    countdown: countdown,
+    UPDATE_FEED_URL: UPDATE_FEED_URL,
+    UPDATE_PAGE_URL: UPDATE_PAGE_URL,
+    parseVersion: parseVersion,
+    compareVersions: compareVersions,
+    parseRelease: parseRelease,
+    interpretUpdateResponse: interpretUpdateResponse
   };
 })(typeof self !== 'undefined' ? self : this);

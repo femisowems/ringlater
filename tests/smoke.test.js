@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const sandbox = { self: {}, console };
+const sandbox = { self: {}, console, URL };
 sandbox.self = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'lib.js'), 'utf8'), sandbox);
@@ -110,6 +110,50 @@ check('countdown labels', () => {
 check('malformed tel URI does not throw', () => {
   const parsed = Lib.parseTel('tel:+1%ZZ4035550148');
   assert(parsed && parsed.digits.includes('4035550148'));
+});
+
+// Update checker
+check('semver compare', () => {
+  assert.strictEqual(Lib.compareVersions('0.2.0', '0.1.0'), 1);
+  assert.strictEqual(Lib.compareVersions('0.2.0', '0.2.0'), 0);
+  assert.strictEqual(Lib.compareVersions('v0.1.9', '0.2.0'), -1);
+  assert.strictEqual(Lib.compareVersions('1.0.0', '1.0.0-beta.1'), 1);
+  assert.strictEqual(Lib.compareVersions('banana', '0.2.0'), null);
+});
+check('release parsing picks ringlater zip asset', () => {
+  const rel = Lib.parseRelease({
+    tag_name: 'v0.3.0', html_url: 'https://github.com/femisowems/ringlater/releases/tag/v0.3.0',
+    assets: [
+      { name: 'other.zip', browser_download_url: 'https://github.com/x/other.zip' },
+      { name: 'ringlater-extension-v0.3.0.zip', browser_download_url: 'https://github.com/x/ringlater-extension-v0.3.0.zip' }
+    ]
+  }, '0.2.0');
+  assert.strictEqual(rel.latestVersion, '0.3.0');
+  assert.strictEqual(rel.updateAvailable, true);
+  assert(rel.downloadUrl.endsWith('ringlater-extension-v0.3.0.zip'));
+});
+check('release parsing: up to date + unsafe urls dropped', () => {
+  const rel = Lib.parseRelease({ tag_name: 'v0.2.0', html_url: 'http://evil.example/x',
+    assets: [{ name: 'a.zip', browser_download_url: 'http://evil.example/a.zip' }] }, '0.2.0');
+  assert.strictEqual(rel.updateAvailable, false);
+  assert.strictEqual(rel.downloadUrl, '');
+  assert.strictEqual(rel.releaseUrl, Lib.UPDATE_PAGE_URL);
+  assert.strictEqual(Lib.parseRelease({ tag_name: 'nightly' }, '0.2.0'), null);
+});
+check('private-repo 404 handled honestly', () => {
+  const st = Lib.interpretUpdateResponse(404, null, '0.2.0', 1234);
+  assert.strictEqual(st.status, 'unavailable');
+  assert(st.message.includes('private'));
+  assert.strictEqual(st.releaseUrl, Lib.UPDATE_PAGE_URL);
+  assert.strictEqual(st.checkedAt, 1234);
+});
+check('update response: available / current / error', () => {
+  const up = Lib.interpretUpdateResponse(200, { tag_name: 'v0.2.1', assets: [] }, '0.2.0', 5);
+  assert.strictEqual(up.status, 'update-available');
+  const cur = Lib.interpretUpdateResponse(200, { tag_name: 'v0.2.0', assets: [] }, '0.2.0', 5);
+  assert.strictEqual(cur.status, 'up-to-date');
+  assert.strictEqual(Lib.interpretUpdateResponse(500, null, '0.2.0', 5).status, 'error');
+  assert.strictEqual(Lib.interpretUpdateResponse(200, {}, '0.2.0', 5).status, 'error');
 });
 
 console.log(`\n${passed} checks passed`);

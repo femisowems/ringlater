@@ -25,6 +25,20 @@
     <div id="upcoming"></div>
   </section>
 
+  <section aria-labelledby="update-h">
+    <h2 id="update-h">Updates</h2>
+    <div id="update" class="card">
+      <div class="top"><span class="num" id="version">RingLater</span>
+      <span class="when" id="update-badge"></span></div>
+      <div class="meta" id="update-status" role="status">Not checked yet.</div>
+      <div class="row">
+        <button id="check-update">Check for updates</button>
+        <a class="btn primary" id="download-update" href="https://github.com/femisowems/ringlater/releases/latest" target="_blank" rel="noopener" hidden>Download update</a>
+      </div>
+      <div class="meta" id="update-steps" hidden>Then: unzip into the same folder RingLater lives in (replace the files), open <b>chrome://extensions</b> and tap <b>Reload</b> on RingLater. Chrome only auto-installs updates from the Web Store, so this download + reload is the update.</div>
+    </div>
+  </section>
+
   <section aria-labelledby="history-h">
     <h2 id="history-h">Receipts</h2>
     <div id="history"></div>

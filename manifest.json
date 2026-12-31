@@ -41,7 +41,7 @@
     "notifications",
     "contextMenus"
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "optional_host_permissions": [
     "https://*/*",
     "http://localhost/*",

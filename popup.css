@@ -41,3 +41,5 @@ textarea{min-height:86px;resize:vertical}
 .check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--teal)}
 .saved{color:var(--teal);font-weight:600}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}
+[hidden]{display:none!important}
+button:disabled{opacity:.55;cursor:default}

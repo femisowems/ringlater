@@ -1,10 +1,11 @@
 /* RingLater background service worker: storage, alarms, notifications,
-   context menu, optional webhook. No network calls unless the user sets
-   a webhook URL in Options. */
+   context menu, optional webhook, update checker. Network calls only for
+   a user-set webhook and the update check (daily if enabled, or manual;
+   sends no user data). */
 importScripts('lib.js');
 var Lib = self.RingLaterLib;
 
-var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '' };
+var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true };
 
 function getAll(cb) {
   chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {
@@ -88,6 +89,89 @@ function maybeWebhook(settings, receipt) {
   }).catch(function () { /* user's endpoint; failure is non-fatal */ });
 }
 
+
+/* --- Update checker -----------------------------------------------------
+   Load-unpacked extensions cannot install updates by themselves (only the
+   Chrome Web Store can). This checks GitHub Releases, badges the toolbar
+   when a newer version exists, and the popup/options download button opens
+   the release so updating is: download zip, unzip into the same permanent
+   folder, chrome://extensions -> Reload. While the repo is private the
+   unauthenticated API returns 404; that is reported honestly and the
+   button still works in a signed-in GitHub tab. No credentials in code,
+   no user data sent. GitHub's API sends CORS headers, so no host
+   permission is needed for the check. */
+var UPDATE_ALARM = 'rl-update-check';
+var UPDATE_PERIOD_MINUTES = 24 * 60;
+
+function setUpdateBadge(state) {
+  if (!chrome.action || !chrome.action.setBadgeText) return;
+  var available = state && state.status === 'update-available';
+  chrome.action.setBadgeText({ text: available ? '1' : '' });
+  if (available && chrome.action.setBadgeBackgroundColor) {
+    chrome.action.setBadgeBackgroundColor({ color: '#0f766e' });
+  }
+  if (chrome.action.setTitle) {
+    chrome.action.setTitle({ title: available
+      ? 'RingLater — update v' + state.latestVersion + ' available'
+      : 'RingLater' });
+  }
+}
+
+function checkForUpdates(sendResponse) {
+  var current = chrome.runtime.getManifest().version;
+  function finish(state) {
+    chrome.storage.local.get(['updateCheck'], function (res) {
+      var prev = res.updateCheck || {};
+      chrome.storage.local.set({ updateCheck: state }, function () {
+        setUpdateBadge(state);
+        if (state.status === 'update-available' &&
+            prev.latestVersion !== state.latestVersion) {
+          chrome.notifications.create('rl-update-' + state.latestVersion, {
+            type: 'basic', iconUrl: 'icons/icon128.png',
+            title: 'RingLater update available',
+            message: 'v' + state.latestVersion + ' is ready. Open RingLater and tap Download update.'
+          });
+        }
+        if (sendResponse) sendResponse({ ok: true, updateCheck: state });
+      });
+    });
+  }
+  fetch(Lib.UPDATE_FEED_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
+    .then(function (res) {
+      if (res.status !== 200) {
+        finish(Lib.interpretUpdateResponse(res.status, null, current, Date.now()));
+        return null;
+      }
+      return res.json().then(function (json) {
+        finish(Lib.interpretUpdateResponse(200, json, current, Date.now()));
+      });
+    })
+    .catch(function () {
+      finish({ status: 'error', checkedAt: Date.now(), latestVersion: '',
+        downloadUrl: '', releaseUrl: Lib.UPDATE_PAGE_URL,
+        message: "Couldn't check for updates (network error). Use the download button to check on GitHub." });
+    });
+}
+
+function ensureUpdateAlarm() {
+  getAll(function (data) {
+    if (data.settings.autoUpdateCheck === false) {
+      chrome.alarms.clear(UPDATE_ALARM);
+      return;
+    }
+    chrome.alarms.get(UPDATE_ALARM, function (alarm) {
+      if (!alarm) {
+        chrome.alarms.create(UPDATE_ALARM, { periodInMinutes: UPDATE_PERIOD_MINUTES, delayInMinutes: UPDATE_PERIOD_MINUTES });
+      }
+    });
+    chrome.storage.local.get(['updateCheck'], function (res) {
+      var last = res.updateCheck && res.updateCheck.checkedAt;
+      if (!last || Date.now() - last > UPDATE_PERIOD_MINUTES * 60000) checkForUpdates();
+      else setUpdateBadge(res.updateCheck);
+    });
+  });
+}
+
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg) return;
   if (msg.type === 'RL_SAVE' && msg.receipt) {
@@ -95,6 +179,10 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     if (!clean) { sendResponse({ ok: false }); return; }
     saveReceipt(clean, sendResponse);
     return true; // async response
+  }
+  if (msg.type === 'RL_CHECK_UPDATE') {
+    checkForUpdates(sendResponse);
+    return true;
   }
   if (msg.type === 'RL_CANCEL' && msg.id) {
     getAll(function (data) {
@@ -111,6 +199,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 });
 
 chrome.alarms.onAlarm.addListener(function (alarm) {
+  if (alarm.name === UPDATE_ALARM) { checkForUpdates(); return; }
   var m = alarm.name.match(/^rl-(soon|due)-(.+)$/);
   if (!m) return;
   var kind = m[1], id = m[2];
@@ -144,7 +233,18 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
 
 chrome.notifications.onClicked.addListener(function (notificationId) {
   chrome.notifications.clear(notificationId);
+  if (notificationId.indexOf('rl-update-') === 0) {
+    chrome.storage.local.get(['updateCheck'], function (res) {
+      var u = res.updateCheck || {};
+      chrome.tabs.create({ url: u.downloadUrl || u.releaseUrl || Lib.UPDATE_PAGE_URL });
+    });
+    return;
+  }
   chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
+});
+
+chrome.storage.onChanged.addListener(function (changes, area) {
+  if (area === 'local' && changes.settings) ensureUpdateAlarm();
 });
 
 function ensureContextMenu() {
@@ -158,6 +258,7 @@ function ensureContextMenu() {
 }
 chrome.runtime.onInstalled.addListener(function () {
   ensureContextMenu();
+  ensureUpdateAlarm();
   getAll(function (data) {
     if (!data.settings) chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
     data.scheduled.forEach(setAlarmsFor);
@@ -165,6 +266,7 @@ chrome.runtime.onInstalled.addListener(function () {
 });
 chrome.runtime.onStartup.addListener(function () {
   ensureContextMenu();
+  ensureUpdateAlarm();
   getAll(function (data) { data.scheduled.forEach(setAlarmsFor); });
 });
 

@@ -25,7 +25,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.1.0.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.2.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -48,18 +48,42 @@ RingLater popup instead of the phone app. Also try:
   **“RingLater this number.”**
 - The **Test popup** button in the toolbar popup.
 
+## Updating
+
+RingLater checks GitHub Releases for a newer version once a day (toggle in
+Options) and badges the toolbar icon when one exists. The toolbar popup and
+Options both show the installed version, a **Check for updates** button, and
+— when an update is available — a **Download update** button.
+
+Honest platform limit: Chrome only auto-installs extension updates from the
+Chrome Web Store. A load-unpacked install like this one cannot replace
+itself, so updating is: click **Download update**, unzip into the *same
+permanent folder* RingLater lives in (replace the files), then open
+`chrome://extensions` and tap **Reload** on RingLater. Keep the folder in
+one permanent place so settings and receipts carry over.
+
+While this repository is private, the automatic check cannot read the
+release feed without GitHub sign-in (the API returns 404), so RingLater
+says so plainly and the download button opens the releases page in your
+signed-in GitHub tab instead. If the repo goes public (or the feed moves to
+a hosted file — one constant, `UPDATE_FEED_URL` in `lib.js`), the automatic
+check and direct asset download light up with no other change. The check
+sends no user data and needs no extra permission: GitHub's API allows the
+cross-origin read.
+
 ## Privacy
 
 - **Local only.** Settings, scheduled calls, and receipts are stored in
   `chrome.storage.local` on your machine. No account, no analytics, no
-  tracking, and no network calls by default.
+  tracking. The only default network call is the daily update check above
+  (a plain version lookup, no user data; can be turned off in Options).
 - **Optional webhook (off by default).** If you set a webhook URL in Options,
   each receipt is POSTed as JSON to *your* endpoint (HTTPS required;
   HTTP allowed only for localhost). Chrome asks permission for that one
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.1)
+## Honest limits (v0.2)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can
@@ -84,6 +108,7 @@ RingLater popup instead of the phone app. Also try:
 | `contextMenus` | “RingLater this number” on selected text/links. |
 | Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It only listens for clicks on `tel:` links; it does not read page content. Excluded sites and the on/off toggle are in Options. |
 | Optional host access (one origin) | Only requested if you set a webhook, and only for that webhook's origin, so receipts can be POSTed to it. |
+| Update check (no permission) | Daily/manual version lookup against GitHub Releases; the API's CORS headers allow it without host access. No user data sent. |
 
 ## Next: Mac, iOS & Android
 
@@ -106,7 +131,7 @@ Chrome extension first, then the same idea on other platforms. Honest routes:
 Vanilla JS/CSS, Manifest V3, no build step.
 
 - `manifest.json` — extension manifest
-- `lib.js` — shared logic (number parsing, receipts, alarm planning)
+- `lib.js` — shared logic (number parsing, receipts, alarm planning, update-check parsing)
 - `content.js` — Shadow-DOM popup injected into pages
 - `background.js` — service worker: storage, alarms, notifications, menu, webhook
 - `popup.html` / `popup.js` — toolbar popup (queue + receipts)
