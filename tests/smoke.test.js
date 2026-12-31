@@ -175,10 +175,25 @@ check('release parsing: up to date + unsafe urls dropped', () => {
   assert.strictEqual(rel.releaseUrl, Lib.UPDATE_PAGE_URL);
   assert.strictEqual(Lib.parseRelease({ tag_name: 'nightly' }, '0.2.0'), null);
 });
-check('private-repo 404 handled honestly', () => {
+check('public Releases API shape: update + direct asset download', () => {
+  // Mock of api.github.com/repos/femisowems/ringlater/releases/latest (public, unauthenticated).
+  const st = Lib.interpretUpdateResponse(200, {
+    tag_name: 'v0.4.2', name: 'RingLater v0.4.2', draft: false, prerelease: false,
+    html_url: 'https://github.com/femisowems/ringlater/releases/tag/v0.4.2',
+    published_at: '2026-12-31T23:30:00Z',
+    assets: [{ name: 'ringlater-extension-v0.4.2.zip',
+      browser_download_url: 'https://github.com/femisowems/ringlater/releases/download/v0.4.2/ringlater-extension-v0.4.2.zip' }]
+  }, '0.4.1', 99);
+  assert.strictEqual(st.status, 'update-available');
+  assert.strictEqual(st.latestVersion, '0.4.2');
+  assert(st.downloadUrl.endsWith('/releases/download/v0.4.2/ringlater-extension-v0.4.2.zip'));
+  assert.strictEqual(st.releaseUrl, 'https://github.com/femisowems/ringlater/releases/tag/v0.4.2');
+});
+check('feed 404 handled generically (public repo)', () => {
   const st = Lib.interpretUpdateResponse(404, null, '0.2.0', 1234);
   assert.strictEqual(st.status, 'unavailable');
-  assert(st.message.includes('private'));
+  assert.strictEqual(st.message, "Couldn't check automatically just now — Download opens the GitHub release.");
+  assert(!/private/i.test(st.message));
   assert.strictEqual(st.releaseUrl, Lib.UPDATE_PAGE_URL);
   assert.strictEqual(st.checkedAt, 1234);
 });
@@ -197,7 +212,7 @@ check('popup layout: fixed width, no viewport cap', () => {
   assert(css.includes('html,body{width:360px}'), 'explicit 360px popup width');
   assert(css.includes('.switch{position:relative;flex:none;width:48px'), 'toggle fixed size');
   const st = Lib.interpretUpdateResponse(404, null, '0.2.1', 1);
-  assert(st.message.length <= 90, 'private-repo status copy stays short');
+  assert(st.message.length <= 90, 'feed-failure status copy stays short');
 });
 
 // Plain-text detection (v0.3.0)
@@ -270,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.4.1');
+  assert.strictEqual(manifest.version, '0.4.2');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {

@@ -8,10 +8,10 @@
   var SERVICE_CODES = ['211','311','411','511','611','711','811'];
   var REASONS = ['Quote', 'Emergency', 'Existing job', 'Billing', 'Reschedule', 'Other'];
 
-  /* Update feed: single place to change if the repo goes public or the
-     feed moves to a hosted file. While the repo is private this API URL
-     returns 404 without sign-in, which the checker reports honestly;
-     the download button still opens UPDATE_PAGE_URL in a signed-in tab. */
+  /* Update feed: the public repo's GitHub Releases API (single place to
+     change if the feed ever moves to a hosted file). The automatic
+     daily/manual check reads this unauthenticated; the download button
+     opens the release asset directly, or UPDATE_PAGE_URL as fallback. */
   var UPDATE_FEED_URL = 'https://api.github.com/repos/femisowems/ringlater/releases/latest';
   var UPDATE_PAGE_URL = 'https://github.com/femisowems/ringlater/releases/latest';
 
@@ -339,13 +339,13 @@
       publishedAt: String(json.published_at || '')
     };
   }
-  /* Map an HTTP result to stored checker state. 404 is the expected
-     private-repo answer for an unauthenticated check. */
+  /* Map an HTTP result to stored checker state. A 404 (or any failure)
+     is reported generically; Download still opens the GitHub release. */
   function interpretUpdateResponse(status, json, currentVersion, now) {
     var base = { checkedAt: now, latestVersion: '', downloadUrl: '', releaseUrl: UPDATE_PAGE_URL };
     if (status === 404) {
       return Object.assign(base, { status: 'unavailable',
-        message: "Auto-check unavailable while the repo is private — Download opens GitHub signed-in." });
+        message: "Couldn't check automatically just now — Download opens the GitHub release." });
     }
     if (status !== 200) {
       return Object.assign(base, { status: 'error',

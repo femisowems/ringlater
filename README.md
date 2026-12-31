@@ -37,7 +37,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.4.1.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.4.2.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -82,14 +82,16 @@ extension's identity (settings, receipts, scheduled calls) to that folder
 path, so a moved/renamed folder looks like a brand-new install with empty
 receipts.
 
-While this repository is private, the automatic check cannot read the
-release feed without GitHub sign-in (the API returns 404), so RingLater
-says so plainly and the download button opens the releases page in your
-signed-in GitHub tab instead. If the repo goes public (or the feed moves to
-a hosted file — one constant, `UPDATE_FEED_URL` in `lib.js`), the automatic
-check and direct asset download light up with no other change. The check
-sends no user data and needs no extra permission: GitHub's API allows the
-cross-origin read.
+This repository is public
+([github.com/femisowems/ringlater](https://github.com/femisowems/ringlater)),
+so the automatic daily/manual check reads the GitHub Releases API directly
+— no sign-in — and the **Download update** button opens the release zip
+asset itself (falling back to the
+[releases page](https://github.com/femisowems/ringlater/releases/latest)).
+If a check ever fails, RingLater says so plainly and Download still opens
+the GitHub release. The check sends no user data and needs no extra
+permission: GitHub's API allows the cross-origin read. Bugs and ideas:
+[open an issue](https://github.com/femisowems/ringlater/issues).
 
 ## Privacy
 
@@ -103,7 +105,7 @@ cross-origin read.
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.4.1)
+## Honest limits (v0.4.2)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can

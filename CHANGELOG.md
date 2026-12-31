@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.2 — 2026-12-31
+
+- **Repository is public.** The update checker now reads the public
+  GitHub Releases API directly (daily automatic + manual check, no
+  sign-in), and **Download update** opens the release zip asset itself.
+  Removed the stale "while the repo is private" copy from the README,
+  code comments, and the feed-failure status message (now generic:
+  "Couldn't check automatically just now — Download opens the GitHub
+  release."). Load-unpacked installs still cannot auto-install — only
+  the Chrome Web Store can do that — so updating remains download,
+  unzip into the same folder, Reload. Historical entries below keep
+  their original private-repo wording as history.
+
 ## 0.4.1 — 2026-12-31
 
 - **Book appointment date/time fixed.** Clicking the field now opens the

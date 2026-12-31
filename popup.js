@@ -27,8 +27,8 @@
     updateStatusEl.textContent = (u.message || '') + when;
     var available = u.status === 'update-available';
     updateBadgeEl.textContent = available ? 'v' + u.latestVersion + ' available' : '';
-    // Download button: direct asset when the feed gave one, else the
-    // releases page (works signed-in while the repo is private). Shown
+    // Download button: direct asset from the public release feed, else
+    // the releases page as fallback. Shown
     // whenever an update exists or the automatic check could not run.
     var showDownload = available || u.status === 'unavailable' || u.status === 'error';
     downloadEl.hidden = !showDownload;

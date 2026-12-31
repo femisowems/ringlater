@@ -112,9 +112,9 @@ function maybeWebhook(settings, receipt) {
    Chrome Web Store can). This checks GitHub Releases, badges the toolbar
    when a newer version exists, and the popup/options download button opens
    the release so updating is: download zip, unzip into the same permanent
-   folder, chrome://extensions -> Reload. While the repo is private the
-   unauthenticated API returns 404; that is reported honestly and the
-   button still works in a signed-in GitHub tab. No credentials in code,
+   folder, chrome://extensions -> Reload. The repo is public, so the
+   unauthenticated Releases API answers the check directly and Download
+   opens the release asset. No credentials in code,
    no user data sent. GitHub's API sends CORS headers, so no host
    permission is needed for the check. */
 var UPDATE_ALARM = 'rl-update-check';
