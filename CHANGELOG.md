@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+- Plain-text phone number detection: clear phone shapes in page text
+  (`(403) 555-0148`, `403-555-0148`, `403.555.0148`, `+1…`, grouped
+  international, optional extension) get a dotted teal underline; click or
+  Tab + Enter opens the same RingLater popup with that exact number.
+  Conservative matching rejects dates, times, prices, years, 7-digit
+  locals, card-like groups, order/tracking strings, bare digit strings,
+  and emergency numbers. Skips code/inputs/editable areas/links/buttons/
+  hidden text; per-page caps; SPA content via debounced MutationObserver.
+- New Options toggle **Detect plain-text numbers** (default on, applies
+  live — turning it off removes underlines).
+- Receipt screen redesign: compact success header (check, “Scheduled for
+  3:22 PM”, date + T-5 reminder, RL-XXXX chip), segmented
+  [Your proof | Note for them] toggle showing one receipt text at a time
+  (Copy copies the visible one), Done primary full-width, “Call now
+  instead” quiet, one-line SMS honesty footer. Same pass for Call-now.
+- Honest limit: canvas editors such as Google Docs may not expose DOM
+  text, so detection may not work inside the Docs editor; the right-click
+  “RingLater this number” route remains.
+
 ## 0.2.1 — 2026-12-31
 
 - Toolbar popup layout fix: the popup no longer caps its width against

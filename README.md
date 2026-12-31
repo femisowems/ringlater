@@ -3,8 +3,9 @@
 **Tap a phone number on a website, get a popup with choices — instead of your
 phone app opening straight away.**
 
-RingLater intercepts clicks on `tel:` phone-number links in Chrome and shows a
-small popup first:
+RingLater intercepts clicks on `tel:` phone-number links in Chrome — and,
+since v0.3.0, phone numbers written as plain text on the page too (dotted
+teal underline; click, or Tab + Enter) — and shows a small popup first:
 
 - **Call now** — only then does the phone app open. Add an optional reason
   (Quote, Emergency, Existing job, Billing, Reschedule, Other) and a one-line
@@ -17,7 +18,8 @@ Every choice creates a **receipt** (reference like `RL-7K2Q`, timestamp,
 number, website, reason/detail) with two texts: your proof, and a note for the
 other side explaining why you called and how to return the call. Receipts live
 in the toolbar popup, where you can copy them or open your messaging app with
-the note prefilled (“Text it to them”).
+the note prefilled (“Text it to them”). The receipt screen shows one text at
+a time behind a [Your proof | Note for them] toggle.
 
 Emergency numbers (911, 112, 999, …) are **never** intercepted — they dial
 directly. A “Just dial” path is always one click away, and you can turn
@@ -25,7 +27,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.2.1.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.3.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -44,7 +46,9 @@ RingLater popup instead of the phone app. Also try:
 
 - Scheduling “In 15 minutes”, then opening the toolbar popup to see the
   countdown, receipt, and cancel button.
-- Selecting a plain-text phone number, right-clicking, and choosing
+- Clicking a plain-text number (dotted underline) in the test page, and
+  confirming the “Must NOT be underlined” card stays plain.
+- Selecting any number, right-clicking, and choosing
   **“RingLater this number.”**
 - The **Test popup** button in the toolbar popup.
 
@@ -83,13 +87,23 @@ cross-origin read.
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.2.1)
+## Honest limits (v0.3.0)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can
   POST them to your webhook. Real two-party SMS needs a backend service.
-- **Only `tel:` links are intercepted.** Plain-text numbers on a page are not
-  auto-detected yet — select one and use the right-click menu instead.
+- **Plain-text detection is conservative.** Clear shapes match —
+  `(403) 555-0148`, `403-555-0148`, `+1…`, grouped international — while
+  dates, times, prices, order/tracking strings, card-like groups, 7-digit
+  locals, and bare 10/11-digit strings are left alone, so some real numbers
+  (bare digits, unusual grouping) won't underline. The right-click menu
+  covers those. Toggle in Options (**Detect plain-text numbers**, on by
+  default, applies live). Detection skips code, inputs, editable areas,
+  existing links/buttons, and hidden text, and caps work per page.
+- **Canvas editors (e.g. Google Docs) can't be detected.** Docs draws text
+  on canvas rather than DOM text, so plain-text detection may not see
+  numbers inside the Docs editor. Use select + right-click
+  **“RingLater this number”** there.
 - **Answered vs. missed cannot be detected** from a plain `tel:` dial.
   Call-now receipts log the attempt and your note before dialling, so the
   context exists either way.
@@ -106,7 +120,7 @@ cross-origin read.
 | `alarms` | Fire the 5-minute and due-time reminders. |
 | `notifications` | Show those reminders. |
 | `contextMenus` | “RingLater this number” on selected text/links. |
-| Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It only listens for clicks on `tel:` links; it does not read page content. Excluded sites and the on/off toggle are in Options. |
+| Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It listens for clicks on `tel:` links and scans visible page text locally for phone-number shapes to underline (plain-text detection, toggle in Options). Nothing it reads leaves your machine. Excluded sites and the on/off toggle are in Options. |
 | Optional host access (one origin) | Only requested if you set a webhook, and only for that webhook's origin, so receipts can be POSTed to it. |
 | Update check (no permission) | Daily/manual version lookup against GitHub Releases; the API's CORS headers allow it without host access. No user data sent. |
 

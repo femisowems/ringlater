@@ -3,6 +3,7 @@
   var Lib = window.RingLaterLib;
   var fields = {
     enabled: document.getElementById('enabled'),
+    detectPlain: document.getElementById('detect-plain'),
     name: document.getElementById('name'),
     mobile: document.getElementById('mobile'),
     excluded: document.getElementById('excluded'),
@@ -41,6 +42,7 @@
   chrome.storage.local.get(['settings'], function (res) {
     var s = res.settings || {};
     fields.enabled.checked = s.enabled !== false;
+    fields.detectPlain.checked = s.detectPlainText !== false;
     fields.name.value = s.name || '';
     fields.mobile.value = s.mobile || '';
     fields.excluded.value = (s.excludedHosts || []).join('\n');
@@ -64,6 +66,7 @@
     }
     var settings = {
       enabled: fields.enabled.checked,
+      detectPlainText: fields.detectPlain.checked,
       name: fields.name.value.trim(),
       mobile: fields.mobile.value.trim(),
       excludedHosts: Lib.parseExcluded(fields.excluded.value),

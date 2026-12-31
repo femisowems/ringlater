@@ -5,7 +5,7 @@
 importScripts('lib.js');
 var Lib = self.RingLaterLib;
 
-var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true };
+var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true };
 
 function getAll(cb) {
   chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {

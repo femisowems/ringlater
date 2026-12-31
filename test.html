@@ -45,10 +45,23 @@ inside the popup. All numbers are fictional 555 numbers.</p>
 </div>
 
 <div class="card">
-  <h2>Plain text (right-click test)</h2>
-  <p>Select this number, right-click, choose “RingLater this number”:
-  <strong>+1 (587) 555-0163</strong>. Plain-text numbers are not auto-intercepted
-  in v0.1 — only <code>tel:</code> links are.</p>
+  <h2>Plain text (v0.3.0 detection)</h2>
+  <p>These are plain text, not links. With “Detect plain-text numbers” on
+  (Options, default), each should get a dotted teal underline — click one,
+  or Tab to it and press Enter, and the RingLater popup opens with that
+  exact number:</p>
+  <p>Calgary office: +1 (587) 555-0163 · Toronto: 437-555-0100 ·
+  Toll-free: 1-800-555-0142 ext. 204 · London: +44 20 7946 0958 ·
+  Compact: +14375550100</p>
+  <p>Right-click “RingLater this number” still works on any selected text.</p>
+</div>
+
+<div class="card">
+  <h2>Must NOT be underlined</h2>
+  <p>Date 2026-12-31, time 3:19 PM, price $1,234.56, order 123456789012,
+  card 4111 1111 1111 1111, local 555-0148, emergency 911.
+  None of these should get a dotted underline.</p>
+  <p><code>Code sample: 403-555-0148 stays plain inside code.</code></p>
 </div>
 </body>
 </html>

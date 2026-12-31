@@ -165,4 +165,54 @@ check('popup layout: fixed width, no viewport cap', () => {
   assert(st.message.length <= 90, 'private-repo status copy stays short');
 });
 
+// Plain-text detection (v0.3.0)
+check('detects clear plain-text phone shapes', () => {
+  const cases = [
+    ['+14375807035', '+14375807035'],
+    ['(403) 555-0148', '4035550148'],
+    ['403-555-0148', '4035550148'],
+    ['403.555.0148', '4035550148'],
+    ['403 555 0148', '4035550148'],
+    ['+1 (403) 555-0148', '+14035550148'],
+    ['1-403-555-0148', '14035550148'],
+    ['+44 20 7946 0958', '+442079460958'],
+    ['+234 803 555 0148', '+2348035550148'],
+    ['+49 30 901820', '+4930901820']
+  ];
+  for (const [text, number] of cases) {
+    const found = Lib.findPhoneNumbers('Call ' + text + ' today');
+    assert.strictEqual(found.length, 1, text);
+    assert.strictEqual(found[0].text, text, text);
+    assert.strictEqual(found[0].parsed.number, number, text);
+    assert.strictEqual(found[0].parsed.emergency, false, text);
+  }
+});
+check('detects extension suffix and multiple numbers', () => {
+  const found = Lib.findPhoneNumbers('Ring 1-800-555-0142 ext. 204 or (587) 555-0163.');
+  assert.strictEqual(found.length, 2);
+  assert.strictEqual(found[0].parsed.number, '18005550142;ext=204');
+  assert.strictEqual(found[1].parsed.number, '5875550163');
+});
+check('rejects dates, prices, orders, cards, emergency, locals', () => {
+  const rejects = [
+    '2026-12-31', '12/31/2026', '3:19 PM', '$1,234.56', '$403.55',
+    '555-0148', '911', '112', '999', '4111 1111 1111 1111',
+    '3782 822463 10005', 'Order 123456789012', 'Tracking 1Z999AA10123456784',
+    '14375807035', '4035550148', 'Year 2026', '403-555-01489',
+    'SKU403-555-0148', '2026-12-31 15:07', 'no digits here'
+  ];
+  for (const text of rejects) {
+    assert.strictEqual(Lib.findPhoneNumbers(text).length, 0, text);
+  }
+});
+check('detection wiring present in content/options', () => {
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('ringlater-number'), 'wraps in span');
+  assert(content.includes('MutationObserver'), 'observes SPA content');
+  assert(content.includes('detectPlainText'), 'respects toggle');
+  assert(content.includes('MAX_MATCHES_PER_PAGE = 200'), 'match cap');
+  const options = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(options.includes('Detect plain-text numbers'), 'options toggle label');
+});
+
 console.log(`\n${passed} checks passed`);

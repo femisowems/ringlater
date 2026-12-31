@@ -8,7 +8,7 @@
   window.__ringLaterInjected = true;
 
   var Lib = window.RingLaterLib;
-  var settings = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '' };
+  var settings = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', detectPlainText: true };
   var hostEl = null;
   var lastFocus = null;
 
@@ -16,17 +16,12 @@
     try {
       chrome.storage.local.get(['settings'], function (res) {
         if (res && res.settings) settings = Object.assign(settings, res.settings);
+        applyDetection();
       });
     } catch (e) { /* extension context gone; fail open */ }
   }
-  loadSettings();
-  try {
-    chrome.storage.onChanged.addListener(function (changes, area) {
-      if (area === 'local' && changes.settings) {
-        settings = Object.assign(settings, changes.settings.newValue || {});
-      }
-    });
-  } catch (e) { /* ignore */ }
+  /* loadSettings() is invoked after the detection block below, so a
+     synchronous storage callback can never run before its state exists. */
 
   function shouldIntercept(parsed) {
     if (!parsed || parsed.emergency) return false; // never block emergency numbers
@@ -35,9 +30,210 @@
     return true;
   }
 
+  /* --- Plain-text number detection ---
+     Wraps clear phone shapes in page text with a subtle dotted underline;
+     click / Enter / Space opens the same popup as a tel: link. Conservative
+     patterns live in lib.js (findPhoneNumbers). Caps keep big pages cheap;
+     a debounced MutationObserver covers SPA content. Turning the toggle
+     (or the master switch, or excluding the site) off unwraps live. */
+  var MAX_NODES_PER_PASS = 5000;
+  var MAX_MATCHES_PER_PAGE = 200;
+  var SKIP_TAGS = {
+    SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1,
+    OPTION: 1, BUTTON: 1, SUMMARY: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1,
+    MATH: 1, IFRAME: 1, TITLE: 1, HEAD: 1
+  };
+  var detectionOn = false;
+  var observer = null;
+  var scanTimer = null;
+  var processedNodes = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+  var matchCount = 0;
+
+  function detectionEnabled() {
+    return settings.enabled !== false && settings.detectPlainText !== false &&
+      !Lib.isExcluded(location.hostname, settings.excludedHosts);
+  }
+
+  function ensureDetectionStyle() {
+    if (document.getElementById('ringlater-number-style')) return;
+    var style = document.createElement('style');
+    style.id = 'ringlater-number-style';
+    style.textContent =
+      '.ringlater-number{cursor:pointer;text-decoration:underline dotted #0f766e 1.5px;' +
+      'text-underline-offset:3px;border-radius:3px}' +
+      '.ringlater-number:hover{background:rgba(15,118,110,.12)}' +
+      '.ringlater-number:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}';
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  var skipCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function skippableParent(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (skipCache && skipCache.has(el)) return skipCache.get(el);
+    var result = computeSkippable(el);
+    if (skipCache) skipCache.set(el, result);
+    return result;
+  }
+  function computeSkippable(el) {
+    if (SKIP_TAGS[el.tagName]) return true;
+    if (el.closest('a, button, [role="button"], [contenteditable=""], [contenteditable="true"],' +
+      ' .ringlater-number, #ringlater-host, [hidden], [aria-hidden="true"]')) return true;
+    if (el.isContentEditable) return true;
+    try {
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+    } catch (e) { /* keep scanning */ }
+    return false;
+  }
+
+  function wrapTextNode(node) {
+    var text = node.nodeValue;
+    var found = Lib.findPhoneNumbers(text);
+    if (!found.length) return;
+    var frag = document.createDocumentFragment();
+    var pos = 0;
+    found.forEach(function (hit) {
+      if (matchCount >= MAX_MATCHES_PER_PAGE) return;
+      if (hit.start > pos) frag.appendChild(document.createTextNode(text.slice(pos, hit.start)));
+      var span = document.createElement('span');
+      span.className = 'ringlater-number';
+      span.textContent = hit.text;
+      span.setAttribute('role', 'button');
+      span.setAttribute('tabindex', '0');
+      span.setAttribute('aria-label', 'RingLater ' + hit.parsed.display);
+      span.title = 'RingLater — pick when it rings';
+      span.dataset.ringlaterNumber = hit.parsed.number;
+      frag.appendChild(span);
+      pos = hit.end;
+      matchCount++;
+    });
+    if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+    if (node.parentNode) node.parentNode.replaceChild(frag, node);
+  }
+
+  function scanRoot(root) {
+    if (!detectionOn || !root || matchCount >= MAX_MATCHES_PER_PAGE) return;
+    var scope = root.nodeType === 1 ? root : document.body;
+    if (!scope) return;
+    if (root.nodeType === 3) {
+      if (!processedNodes || !processedNodes.has(root)) {
+        if (processedNodes) processedNodes.add(root);
+        if (!skippableParent(root.parentElement) && /\d/.test(root.nodeValue)) wrapTextNode(root);
+      }
+      return;
+    }
+    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        if (processedNodes && processedNodes.has(node)) return NodeFilter.FILTER_REJECT;
+        if (!/\d/.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+        if (skippableParent(node.parentElement)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    skipCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    var nodes = [];
+    var node;
+    while ((node = walker.nextNode()) && nodes.length < MAX_NODES_PER_PASS) nodes.push(node);
+    var capped = nodes.length >= MAX_NODES_PER_PASS;
+    if (observer) observer.disconnect();
+    try {
+      nodes.forEach(function (n) {
+        if (processedNodes) processedNodes.add(n);
+        if (n.parentNode) wrapTextNode(n);
+      });
+    } finally {
+      if (observer && detectionOn && document.body) {
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      }
+    }
+    if (capped && detectionOn) scheduleScan(document.body); // next batch
+  }
+
+  function scheduleScan(root) {
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(function () {
+      scanTimer = null;
+      scanRoot(root || document.body);
+    }, 400);
+  }
+
+  function startDetection() {
+    if (detectionOn) { scheduleScan(document.body); return; }
+    detectionOn = true;
+    ensureDetectionStyle();
+    matchCount = document.querySelectorAll('.ringlater-number').length;
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      observer = new MutationObserver(function (mutations) {
+        var relevant = false;
+        mutations.forEach(function (mu) {
+          if (mu.target && mu.target.closest && mu.target.closest('#ringlater-host, .ringlater-number')) return;
+          if (mu.type === 'characterData' && processedNodes) processedNodes.delete(mu.target);
+          relevant = true;
+        });
+        if (relevant) scheduleScan(document.body);
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    scanRoot(document.body);
+  }
+
+  function stopDetection() {
+    detectionOn = false;
+    if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+    if (observer) { observer.disconnect(); observer = null; }
+    document.querySelectorAll('.ringlater-number').forEach(function (span) {
+      var parent = span.parentNode;
+      if (!parent) return;
+      parent.replaceChild(document.createTextNode(span.textContent), span);
+      parent.normalize();
+    });
+    matchCount = 0;
+    processedNodes = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+  }
+
+  function applyDetection() {
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', applyDetection, { once: true });
+      return;
+    }
+    if (detectionEnabled()) startDetection();
+    else if (detectionOn) stopDetection();
+  }
+
+  function openFromSpan(span) {
+    var parsed = Lib.parseTel(span.dataset.ringlaterNumber);
+    if (parsed && shouldIntercept(parsed)) openPopup(parsed, span.textContent.trim());
+  }
+
+  loadSettings();
+  try {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area === 'local' && changes.settings) {
+        settings = Object.assign(settings, changes.settings.newValue || {});
+        applyDetection();
+      }
+    });
+  } catch (e) { /* ignore */ }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var span = event.target && event.target.closest ? event.target.closest('.ringlater-number') : null;
+    if (!span) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openFromSpan(span);
+  }, true);
+
   document.addEventListener('click', function (event) {
     if (event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var span = event.target && event.target.closest ? event.target.closest('.ringlater-number') : null;
+    if (span) {
+      event.preventDefault();
+      event.stopPropagation();
+      openFromSpan(span);
+      return;
+    }
     var anchor = event.target && event.target.closest ? event.target.closest('a[href^="tel:" i]') : null;
     if (!anchor) return;
     var parsed = Lib.parseTel(anchor.getAttribute('href'));
@@ -123,6 +319,20 @@
     '.btn{min-height:48px;border-radius:12px;border:1px solid #cfddd8;background:#fff;font-size:14.5px;font-weight:600;cursor:pointer;color:#14201d;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}',
     '.btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}',
     '.honest{font-size:12.5px;color:#5b6f6a;line-height:1.45;margin-top:11px}',
+    '.receipt-mode .status{display:none}',
+    '.receipt-mode .num{font-size:16px;color:#33473f}',
+    '.success{display:flex;align-items:center;gap:11px;margin-top:12px}',
+    '.check{flex:none;width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}',
+    '.success-text{flex:1;min-width:0}',
+    '.success-title{font-size:19px;font-weight:700;letter-spacing:-.01em}',
+    '.success-sub{font-size:13px;color:#5b6f6a;margin-top:1px}',
+    '.refchip{flex:none;font-size:12px;font-weight:700;letter-spacing:.03em;color:#1d5c4d;background:#eef6f3;border:1px solid #cfddd8;border-radius:999px;padding:5px 9px}',
+    '.segmented{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#eef3f1;border-radius:12px;padding:3px;margin-top:14px}',
+    '.segmented button{min-height:44px;border:0;border-radius:9px;background:transparent;font-size:14.5px;font-weight:600;color:#5b6f6a;cursor:pointer}',
+    '.segmented button[aria-selected="true"]{background:#fff;color:#14201d;box-shadow:0 1px 4px rgba(20,32,29,.14)}',
+    '.done{width:100%;min-height:52px;margin-top:10px;border:0;border-radius:14px;background:#0f766e;color:#fff;font-size:16px;font-weight:700;cursor:pointer}',
+    '.done:hover{background:#0b5f58}',
+    '.quiet{display:block;margin:4px auto 0;background:none;border:0;color:#0f766e;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;padding:6px 10px}',
     '.err{color:#b42318;font-size:13px;margin-top:8px;display:none}',
     'button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}',
     '@media(max-width:380px){.sheet{padding:16px 14px 12px}.tiles{gap:6px}.tile b{font-size:15px}.row2{grid-template-columns:1fr}.foot{flex-wrap:wrap}}'
@@ -199,6 +409,19 @@
         state.reason = was ? '' : chip.getAttribute('data-reason');
         return;
       }
+      var seg = e.target.closest('[data-seg]');
+      if (seg && receiptTextsCache) {
+        var which = seg.getAttribute('data-seg');
+        shadow.querySelectorAll('[data-seg]').forEach(function (b) {
+          b.setAttribute('aria-selected', String(b === seg));
+        });
+        var rview = shadow.querySelector('[data-view="receipt"]');
+        rview.querySelector('[data-receipt-text]').textContent = receiptTextsCache[which];
+        rview.dataset.copyText = receiptTextsCache[which];
+        var copyBtn = rview.querySelector('[data-act="copy"]');
+        if (copyBtn) copyBtn.textContent = which === 'caller' ? 'Copy proof' : 'Copy note';
+        return;
+      }
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
@@ -259,34 +482,44 @@
       if (choice === 'now') setTimeout(function () { dial(parsed); }, 350);
     }
 
+    var receiptTextsCache = null;
     function showReceipt(receipt) {
       var texts = Lib.receiptTexts(receipt);
+      receiptTextsCache = texts;
       shadow.querySelector('[data-view="main"]').hidden = true;
+      sheet.classList.add('receipt-mode');
       var view = shadow.querySelector('[data-view="receipt"]');
       view.hidden = false;
       var smsHref = 'sms:' + encodeURIComponent(parsed.number) + '?&body=' + encodeURIComponent(texts.recipient);
+      var isNow = receipt.choice === 'now';
+      var title = isNow ? 'Calling now' : 'Scheduled for ' + Lib.fmtTime(receipt.scheduledFor);
+      var sub = isNow
+        ? 'Receipt saved — your phone app is opening.'
+        : new Date(receipt.scheduledFor).toLocaleDateString(undefined,
+            { weekday: 'short', month: 'short', day: 'numeric' }) + ' · reminder 5 min before';
       view.innerHTML =
-        '<div class="label">' + (receipt.choice === 'now' ? 'Call logged — receipt ' : 'Scheduled — receipt ') + esc(receipt.ref) + '</div>' +
-        (receipt.choice === 'now'
-          ? '<div class="honest">Your phone app is opening now. This receipt is proof of the attempt and the note you left.</div>'
-          : '<div class="honest">RingLater will remind you ' + esc(Lib.fmtWhen(receipt.scheduledFor)) + ' (and 5 minutes before).</div>') +
-        '<div class="sms"><b>Your proof</b>' + esc(texts.caller) + '</div>' +
-        '<div class="sms"><b>Note for them</b>' + esc(texts.recipient) + '</div>' +
+        '<div class="success"><span class="check" aria-hidden="true">✓</span>' +
+        '<div class="success-text"><div class="success-title">' + esc(title) + '</div>' +
+        '<div class="success-sub">' + esc(sub) + '</div></div>' +
+        '<span class="refchip">' + esc(receipt.ref) + '</span></div>' +
+        '<div class="segmented" role="tablist" aria-label="Receipt text">' +
+        '<button role="tab" aria-selected="true" data-seg="caller">Your proof</button>' +
+        '<button role="tab" aria-selected="false" data-seg="recipient">Note for them</button></div>' +
+        '<div class="sms" role="tabpanel" data-receipt-text>' + esc(texts.caller) + '</div>' +
         '<div class="actions">' +
-        '<button class="btn" data-act="copy">Copy receipt</button>' +
-        '<a class="btn" href="' + smsHref + '">Text it to them</a>' +
-        '<button class="btn primary" data-act="close">Done</button>' +
-        (receipt.choice === 'now' ? '' : '<button class="btn" data-act="just-dial">Call now instead</button>') +
-        '</div>' +
-        '<div class="honest">RingLater cannot send SMS by itself — “Text it to them” opens your messaging app with the note ready, or set a webhook in Options to have receipts posted to your own endpoint.</div>';
-      view.dataset.copyText = texts.caller + '\n' + texts.recipient;
+        '<button class="btn" data-act="copy">Copy proof</button>' +
+        '<a class="btn" href="' + smsHref + '">Text it to them</a></div>' +
+        '<button class="done" data-act="close">Done</button>' +
+        (isNow ? '' : '<button class="quiet" data-act="just-dial">Call now instead</button>') +
+        '<div class="honest">RingLater can’t send SMS itself — “Text it” opens your messaging app; webhook option in Options.</div>';
+      view.dataset.copyText = texts.caller;
       var done = view.querySelector('[data-act="close"]');
       if (done) done.focus();
     }
 
     function copyReceipt(btn) {
       var text = shadow.querySelector('[data-view="receipt"]').dataset.copyText || '';
-      function done() { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy receipt'; }, 1600); }
+      var label = btn.textContent; function done() { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = label; }, 1600); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, function () { fallback(); });
       } else fallback();

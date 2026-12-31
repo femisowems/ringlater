@@ -77,6 +77,85 @@
     return null;
   }
 
+  /* --- Plain-text phone detection (pure; DOM wrapping lives in content.js) ---
+     Deliberately conservative: only clear phone shapes match. Dates, times,
+     prices, years, 7-digit locals, credit-card 4x4 groups, and digit strings
+     that are part of a longer sequence are rejected. Emergency numbers are
+     never returned. */
+  var PHONE_CANDIDATE = new RegExp([
+    // International: +<country> then grouped digits, or +<digits> continuous.
+    '\\+\\d{1,3}(?:[ .-]\\(?\\d{2,6}\\)?){2,4}',
+    '\\+\\d{8,15}',
+    // NANP with country code: 1-xxx-xxx-xxxx / 1 xxx xxx xxxx.
+    // (Bare 11-digit strings are left alone: too order-number-like.)
+    '1[ .-]\\(?[2-9]\\d{2}\\)?[ .-][2-9]\\d{2}[ .-]\\d{4}',
+    // NANP: (xxx) xxx-xxxx, xxx-xxx-xxxx, xxx.xxx.xxxx, xxx xxx xxxx
+    '\\([2-9]\\d{2}\\)\\s?[2-9]\\d{2}[ .-]\\d{4}',
+    '[2-9]\\d{2}[ .-][2-9]\\d{2}[ .-]\\d{4}'
+  ].join('|'), 'g');
+
+  function validNanp(digits) {
+    var d = digits.length === 11 && digits.charAt(0) === '1' ? digits.slice(1) : digits;
+    if (d.length !== 10) return false;
+    if (!/^[2-9]/.test(d) || !/^[2-9]/.test(d.slice(3))) return false;
+    // 555-01xx is the fictional range (kept: test/sample numbers); other
+    // N11 area codes (911, 411, ...) are service codes, not callable areas.
+    if (/^\d11$/.test(d.slice(0, 3))) return false;
+    return true;
+  }
+
+  /* Context guard: reject matches glued to a longer digit sequence or to
+     a neighbouring digit group (credit cards, order/tracking numbers). */
+  function gluedToDigits(text, start, end) {
+    var before = text.slice(Math.max(0, start - 2), start);
+    var after = text.slice(end, end + 2);
+    if (/\d$/.test(before) || /^\d/.test(after)) return true;
+    if (/[\d][ .-]$/.test(before)) return true;      // "4111 1111 ..." style group before
+    if (/^[ .-]\d/.test(after)) return true;          // another digit group follows
+    if (/[A-Za-z]$/.test(before) || /^[A-Za-z]/.test(after)) return true; // inside an ID/SKU
+    return false;
+  }
+
+  function findPhoneNumbers(text) {
+    var str = String(text == null ? '' : text);
+    var out = [];
+    if (!/\d/.test(str)) return out;
+    PHONE_CANDIDATE.lastIndex = 0;
+    var m;
+    while ((m = PHONE_CANDIDATE.exec(str)) !== null) {
+      var raw = m[0];
+      var start = m.index;
+      var end = start + raw.length;
+      // Optional extension suffix belongs to the number.
+      var extMatch = str.slice(end).match(/^\s*(?:ext\.?|x)\s*(\d{1,6})(?!\d)/i);
+      var ext = extMatch ? extMatch[1] : '';
+      var fullEnd = extMatch ? end + extMatch[0].length : end;
+      if (gluedToDigits(str, start, fullEnd)) continue;
+      var plus = raw.charAt(0) === '+';
+      var digits = digitsOf(raw);
+      if (isEmergency(digits)) continue;
+      if (plus && digits.length === 11 && digits.charAt(0) === '1') {
+        if (!validNanp(digits)) continue;
+      } else if (plus) {
+        if (digits.length < 8 || digits.length > 15) continue;
+        if (digits.charAt(0) === '0') continue;
+        // Grouped international must not be a card-like 4x4: with '+' it
+        // cannot be a card, but reject uniform repeated groups anyway.
+        var groups = raw.slice(1).split(/[ .-]+/).filter(Boolean);
+        if (groups.length >= 4 && groups.every(function (g) { return g.length === 4; })) continue;
+      } else {
+        if (!validNanp(digits)) continue;
+      }
+      var parsed = parseTel((plus ? '+' : '') + digits + (ext ? ';ext=' + ext : ''));
+      if (!parsed || parsed.emergency) continue;
+      out.push({
+        start: start, end: fullEnd, text: str.slice(start, fullEnd), parsed: parsed
+      });
+      PHONE_CANDIDATE.lastIndex = fullEnd;
+    }
+    return out;
+  }
+
   function makeRef(random) {
     var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     var out = '';
@@ -239,6 +318,7 @@
     isEmergency: isEmergency,
     formatNumber: formatNumber,
     extractFromText: extractFromText,
+    findPhoneNumbers: findPhoneNumbers,
     makeRef: makeRef,
     fmtWhen: fmtWhen,
     fmtTime: fmtTime,
