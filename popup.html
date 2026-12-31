@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingLater</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="" width="34" height="34">
+  <div class="grow">
+    <h1>RingLater</h1>
+    <p>Tap a number, get a popup — not the phone app.</p>
+  </div>
+  <label class="switch" title="Intercept phone-number clicks">
+    <input type="checkbox" id="enabled" aria-label="Intercept phone-number clicks">
+    <span></span>
+  </label>
+</header>
+
+<main>
+  <section aria-labelledby="upcoming-h">
+    <h2 id="upcoming-h">Upcoming calls</h2>
+    <div id="upcoming"></div>
+  </section>
+
+  <section aria-labelledby="history-h">
+    <h2 id="history-h">Receipts</h2>
+    <div id="history"></div>
+  </section>
+</main>
+
+<footer>
+  <button id="test" class="primary">Test popup</button>
+  <button id="options">Options</button>
+</footer>
+<p class="note" id="status" role="status"></p>
+
+<script src="lib.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

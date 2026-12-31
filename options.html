@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingLater options</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body class="page">
+<header>
+  <img src="icons/icon48.png" alt="" width="40" height="40">
+  <div class="grow">
+    <h1>RingLater options</h1>
+    <p>Everything is stored locally in your browser. No account, no tracking.</p>
+  </div>
+</header>
+
+<main>
+  <label class="check">
+    <input type="checkbox" id="enabled">
+    <span><strong>Intercept phone-number clicks</strong><br>
+    Show the RingLater popup instead of opening the phone app straight away.
+    Emergency numbers (911, 112, …) always dial directly.</span>
+  </label>
+
+  <label class="field" for="name">Your name
+    <small>Prefilled on receipts so the other side knows who called.</small>
+  </label>
+  <input type="text" id="name" autocomplete="name" placeholder="e.g. Alex Example">
+
+  <label class="field" for="mobile">Your mobile
+    <small>Prefilled as the call-back number on receipts.</small>
+  </label>
+  <input type="tel" id="mobile" autocomplete="tel" placeholder="e.g. (437) 555-0100">
+
+  <label class="field" for="excluded">Excluded websites
+    <small>One host per line. On these sites, number clicks dial as usual.
+    Subdomains are included (example.com also covers www.example.com).</small>
+  </label>
+  <textarea id="excluded" placeholder="example.com&#10;intranet.local"></textarea>
+
+  <label class="field" for="webhook">Receipt webhook URL (optional)
+    <small>Off by default. If set, each receipt is POSTed as JSON (HTTPS; HTTP only for localhost) to your own
+    endpoint — that is how a backend (for example an SMS service) could send
+    the texts to both parties. The extension itself cannot send SMS.</small>
+  </label>
+  <input type="url" id="webhook" placeholder="https://your-endpoint.example/ringlater">
+
+  <div class="row" style="margin-top:20px">
+    <button id="save" class="primary">Save options</button>
+    <span class="note saved" id="saved" role="status"></span>
+  </div>
+</main>
+
+<script src="lib.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

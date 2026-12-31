@@ -1,0 +1,20 @@
+# Packaged builds
+*.zip
+dist/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors / tooling
+.vscode/
+.idea/
+node_modules/
+
+# Secrets / local config
+.env
+.env.*
+*.pem
+*.key
+credentials*
+*secret*

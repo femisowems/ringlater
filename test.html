@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingLater test page</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#14201d;line-height:1.55}
+  a{color:#0f766e;font-weight:600}
+  .card{border:1px solid #d7e2de;border-radius:16px;padding:18px;margin:14px 0}
+  .num{font-size:22px}
+  code{background:#eef6f3;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<h1>RingLater test page</h1>
+<p>With the extension loaded, clicking any number below should show the
+RingLater popup <strong>instead of</strong> opening your phone app.
+The phone app only opens if you pick <strong>Call now</strong> (or Just dial)
+inside the popup. All numbers are fictional 555 numbers.</p>
+
+<div class="card">
+  <h2>NorthPeak Plumbing &amp; Heating (sample)</h2>
+  <p class="num"><a href="tel:+14035550148">(403) 555-0148</a></p>
+  <p>Header-style number, Calgary.</p>
+</div>
+
+<div class="card">
+  <h2>StarterDev (sample)</h2>
+  <p>Call us at <a href="tel:+14375550100">(437) 555-0100</a> or
+  <a href="tel:4165550119">416-555-0119</a> during business hours.</p>
+  <p>Inline numbers inside a sentence.</p>
+</div>
+
+<div class="card">
+  <h2>Extension number</h2>
+  <p><a href="tel:+18005550142;ext=204">1-800-555-0142 ext. 204</a></p>
+</div>
+
+<div class="card">
+  <h2>Emergency — must NOT be intercepted</h2>
+  <p><a href="tel:911">911</a> — RingLater lets emergency numbers dial
+  directly, with no popup. (Only click if you mean it.)</p>
+</div>
+
+<div class="card">
+  <h2>Plain text (right-click test)</h2>
+  <p>Select this number, right-click, choose “RingLater this number”:
+  <strong>+1 (587) 555-0163</strong>. Plain-text numbers are not auto-intercepted
+  in v0.1 — only <code>tel:</code> links are.</p>
+</div>
+</body>
+</html>

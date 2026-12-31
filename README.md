@@ -1,0 +1,120 @@
+# RingLater — Chrome extension
+
+**Tap a phone number on a website, get a popup with choices — instead of your
+phone app opening straight away.**
+
+RingLater intercepts clicks on `tel:` phone-number links in Chrome and shows a
+small popup first:
+
+- **Call now** — only then does the phone app open. Add an optional reason
+  (Quote, Emergency, Existing job, Billing, Reschedule, Other) and a one-line
+  detail first, so even a missed call leaves a note.
+- **In 15 / 30 / 60 minutes** — schedule the call; RingLater reminds you
+  5 minutes before and again at the time.
+- **Book appointment** — pick a day and time.
+
+Every choice creates a **receipt** (reference like `RL-7K2Q`, timestamp,
+number, website, reason/detail) with two texts: your proof, and a note for the
+other side explaining why you called and how to return the call. Receipts live
+in the toolbar popup, where you can copy them or open your messaging app with
+the note prefilled (“Text it to them”).
+
+Emergency numbers (911, 112, 999, …) are **never** intercepted — they dial
+directly. A “Just dial” path is always one click away, and you can turn
+interception off or exclude specific websites in Options.
+
+## Install (unpacked, for testing)
+
+1. Unzip `ringlater-extension-v0.1.0.zip` (or clone this repo).
+2. In Chrome, open `chrome://extensions`.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the folder containing `manifest.json`.
+5. Pin RingLater from the puzzle-piece menu if you want it in the toolbar.
+
+Works in Chrome on Mac/Windows/Linux and ChromeOS. After installing, reload
+any already-open tabs — Chrome cannot inject extensions into pages that were
+open before install, and never into browser-internal pages
+(`chrome://…`, the Web Store).
+
+## Try it
+
+Open `test.html` from this folder in Chrome (drag it into a tab), or visit any
+site with a clickable phone number, and click the number. You should get the
+RingLater popup instead of the phone app. Also try:
+
+- Scheduling “In 15 minutes”, then opening the toolbar popup to see the
+  countdown, receipt, and cancel button.
+- Selecting a plain-text phone number, right-clicking, and choosing
+  **“RingLater this number.”**
+- The **Test popup** button in the toolbar popup.
+
+## Privacy
+
+- **Local only.** Settings, scheduled calls, and receipts are stored in
+  `chrome.storage.local` on your machine. No account, no analytics, no
+  tracking, and no network calls by default.
+- **Optional webhook (off by default).** If you set a webhook URL in Options,
+  each receipt is POSTed as JSON to *your* endpoint (HTTPS required;
+  HTTP allowed only for localhost). Chrome asks permission for that one
+  origin when you save it — the extension holds no broad host access. That is the hook a
+  backend could use to actually send SMS to both parties.
+
+## Honest limits (v0.1)
+
+- **The extension cannot send SMS by itself.** It creates the receipt texts,
+  lets you copy them or open your messaging app with one prefilled, and can
+  POST them to your webhook. Real two-party SMS needs a backend service.
+- **Only `tel:` links are intercepted.** Plain-text numbers on a page are not
+  auto-detected yet — select one and use the right-click menu instead.
+- **Answered vs. missed cannot be detected** from a plain `tel:` dial.
+  Call-now receipts log the attempt and your note before dialling, so the
+  context exists either way.
+- Reminders are Chrome notifications; if Chrome is closed at the due time,
+  the notification fires when Chrome next runs (alarms are re-registered on
+  startup).
+- Chrome desktop/ChromeOS only for now — see below.
+
+## Permissions, and why
+
+| Permission | Why |
+|---|---|
+| `storage` | Settings, scheduled calls, receipts — all local. |
+| `alarms` | Fire the 5-minute and due-time reminders. |
+| `notifications` | Show those reminders. |
+| `contextMenus` | “RingLater this number” on selected text/links. |
+| Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It only listens for clicks on `tel:` links; it does not read page content. Excluded sites and the on/off toggle are in Options. |
+| Optional host access (one origin) | Only requested if you set a webhook, and only for that webhook's origin, so receipts can be POSTed to it. |
+
+## Next: Mac, iOS & Android
+
+Chrome extension first, then the same idea on other platforms. Honest routes:
+
+- **Mac:** Chrome already covers Mac desktops. A Safari version is a Safari
+  Web Extension (largely the same web code, wrapped in a small Mac app via
+  Xcode). A menu-bar companion could hold the queue/reminders natively.
+- **iOS:** Safari Web Extensions ship inside an iOS wrapper app and only run
+  in Safari — taps in Maps/Messages/other apps cannot be intercepted. Becoming
+  the default calling app (iOS 18.2+) requires being a genuine VoIP calling
+  app with Apple's entitlement, which is a much bigger build.
+- **Android:** Chrome for Android does not support extensions. Routes are a
+  Firefox for Android add-on (same web code), a share-sheet/dialer companion,
+  or requesting the default-dialer role — which means building a full phone
+  app. To be scoped after the extension proves the flow.
+
+## Development
+
+Vanilla JS/CSS, Manifest V3, no build step.
+
+- `manifest.json` — extension manifest
+- `lib.js` — shared logic (number parsing, receipts, alarm planning)
+- `content.js` — Shadow-DOM popup injected into pages
+- `background.js` — service worker: storage, alarms, notifications, menu, webhook
+- `popup.html` / `popup.js` — toolbar popup (queue + receipts)
+- `options.html` / `options.js` — settings
+- `test.html` — manual test page with sample numbers
+- `tests/smoke.test.js` — Node smoke tests for the shared logic
+  (`node tests/smoke.test.js`)
+
+## Licence
+
+MIT — see `LICENSE`. Credit: StarterDev.
