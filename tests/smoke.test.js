@@ -270,7 +270,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.4.0');
+  assert.strictEqual(manifest.version, '0.4.1');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -284,6 +284,56 @@ check('v0.4.0 wiring: logo, revive, manifest', () => {
   assert(bg.includes('reconcileScheduled') && bg.includes('sendToTab'), 'startup reconcile + revive');
   const logo = fs.readFileSync(path.join(__dirname, '..', 'assets', 'logo.svg'), 'utf8');
   assert(logo.includes('#f59e0b') && logo.includes('#0f766e'), 'Compact Modern colours');
+});
+
+// v0.4.1 book date/time UX
+check('quick picks: Thursday evening (owner case)', () => {
+  const now = new Date(2026, 11, 31, 17, 14).getTime(); // Thu Dec 31 2026 5:14 PM local
+  const picks = Lib.quickPicks(now);
+  assert.strictEqual(picks.length, 4);
+  assert(picks.every(p => p.ts > now), 'all future');
+  assert.strictEqual(new Set(picks.map(p => p.ts)).size, 4, 'deduped');
+  const byId = Object.fromEntries(picks.map(p => [p.id, p]));
+  assert.strictEqual(new Date(byId.tomorrow9.ts).getDate(), 1);
+  assert.strictEqual(new Date(byId.tomorrow9.ts).getHours(), 9);
+  assert.strictEqual(new Date(byId.tomorrow14.ts).getHours(), 14);
+  // Tomorrow is Friday (weekday) so next-weekday steps past it to Monday.
+  assert.strictEqual(new Date(byId.weekday9.ts).getDay(), 1, 'Monday');
+  assert(byId.tomorrow9.when.includes('9:00 AM'));
+  assert.strictEqual(Lib.defaultBooking(now), byId.tomorrow9.ts, 'evening default = tomorrow 9 AM');
+});
+check('quick picks: Friday afternoon skips weekend for weekday pick', () => {
+  const now = new Date(2027, 0, 1, 15, 0).getTime(); // Fri Jan 1 2027 3 PM
+  const byId = Object.fromEntries(Lib.quickPicks(now).map(p => [p.id, p]));
+  assert.strictEqual(new Date(byId.tomorrow9.ts).getDay(), 6, 'tomorrow Saturday');
+  assert.strictEqual(new Date(byId.weekday9.ts).getDay(), 1, 'next weekday Monday');
+  assert.strictEqual(new Date(byId.weekday9.ts).getDate(), 4);
+});
+check('quick picks: Saturday morning + daytime default rounding', () => {
+  const sat = new Date(2027, 0, 2, 10, 20).getTime();
+  const byId = Object.fromEntries(Lib.quickPicks(sat).map(p => [p.id, p]));
+  assert.strictEqual(new Date(byId.weekday9.ts).getDay(), 1, 'Monday');
+  const def = new Date(Lib.defaultBooking(sat));
+  assert.strictEqual(def.getHours(), 11); assert.strictEqual(def.getMinutes(), 30);
+  const early = new Date(2027, 0, 4, 5, 30).getTime(); // Monday 5:30 AM
+  assert.strictEqual(new Date(Lib.defaultBooking(early)).getHours(), 9, 'early default today 9 AM');
+});
+check('booking validation + input value round-trip', () => {
+  const now = new Date(2026, 11, 31, 17, 14).getTime();
+  assert.strictEqual(Lib.validateBooking(now - 60000, now), 'Pick a time in the future.');
+  assert(Lib.validateBooking(now + 3 * 365 * 24 * 3600000, now).includes('two years'));
+  assert.strictEqual(Lib.validateBooking(now + 3600000, now), '');
+  assert.strictEqual(Lib.validateBooking(NaN, now), 'Pick a date and time.');
+  const ts = new Date(2027, 0, 1, 9, 0).getTime();
+  assert.strictEqual(new Date(Lib.toLocalInputValue(ts)).getTime(), ts);
+});
+check('v0.4.1 wiring: showPicker, chips, summary', () => {
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('showPicker()'), 'click opens native picker');
+  assert(content.includes('data-picks') && content.includes('quickPicks'), 'quick-pick chips');
+  assert(content.includes('data-when-summary') && content.includes('aria-describedby'), 'summary + describedby');
+  assert(content.includes('calendar-picker-indicator'), 'visible calendar affordance');
+  assert(!content.includes('Date.now() + 60 * 60000);\n          d.setMinutes'), 'near-now default gone');
 });
 
 console.log(`\n${passed} checks passed`);

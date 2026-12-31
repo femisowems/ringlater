@@ -312,6 +312,18 @@
     '.bookrow{width:100%;min-height:52px;margin-top:8px;border:1px solid #cfddd8;border-radius:14px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:15.5px;font-weight:600;color:#14201d;box-sizing:border-box}',
     '.bookrow small{display:block;font-weight:400;color:#5b6f6a;font-size:12.5px;margin-top:1px;text-align:left}',
     '.confirm{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;background:#14201d;color:#fff;font-size:15.5px;font-weight:700;cursor:pointer}',
+    '.confirm:disabled{opacity:.45;cursor:not-allowed}',
+    '.booklabel{display:block;font-size:13px;font-weight:600;color:#33473f;margin-top:12px}',
+    '.whenwrap{position:relative}',
+    'input[type="datetime-local"]{cursor:pointer;padding-right:44px}',
+    'input[type="datetime-local"]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer;width:22px;height:22px;filter:invert(32%) sepia(38%) saturate(900%) hue-rotate(130deg)}',
+    '.pickchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}',
+    '.pickchip{min-height:44px;padding:8px 12px;border:1px solid #cfddd8;border-radius:999px;background:#f8fbfa;font-size:13.5px;cursor:pointer;color:#243832;text-align:left}',
+    '.pickchip small{display:block;font-size:11.5px;color:#0f766e;font-weight:600}',
+    '.pickchip[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:600}',
+    '.pickchip[aria-pressed="true"] small{color:#d7f0e9}',
+    '.whensummary{font-size:14px;font-weight:600;color:#1d5c4d;margin-top:9px}',
+    '.whenerr{color:#b42318;font-size:13px;margin-top:6px;display:none}',
     '.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid #e6eeeb;padding-top:11px}',
     '.receipt-note{font-size:12.5px;color:#5b6f6a}',
     '.justdial{background:none;border:0;color:#0f766e;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;padding:6px 2px;white-space:nowrap}',
@@ -384,7 +396,12 @@
         return '<button class="tile" data-act="delay" data-mins="' + mins + '"><b>' + (mins === 60 ? '1 hr' : mins + ' min') + '</b><span>by ' + esc(Lib.fmtTime(t)) + '</span></button>';
       }).join('') + '</div>' +
       '<button class="bookrow" data-act="book-toggle" aria-expanded="false"><span>Book appointment<small>Pick a day and time that suits you.</small></span><span aria-hidden="true">›</span></button>' +
-      '<div data-book hidden><input type="datetime-local" data-field="when" aria-label="Appointment date and time">' +
+      '<div data-book hidden>' +
+      '<div class="pickchips" data-picks role="group" aria-label="Quick pick a time"></div>' +
+      '<label class="booklabel" for="rl-when">Or pick any date and time</label>' +
+      '<div class="whenwrap"><input type="datetime-local" id="rl-when" data-field="when" aria-describedby="rl-when-summary rl-when-error"></div>' +
+      '<div class="whensummary" id="rl-when-summary" data-when-summary aria-live="polite"></div>' +
+      '<div class="whenerr" id="rl-when-error" data-when-error role="alert"></div>' +
       '<button class="confirm" data-act="book-confirm">Book this call</button></div>' +
       '<div class="err" data-err role="alert"></div>' +
       '<div class="foot"><span class="receipt-note">Either way, you get a text receipt.</span>' +
@@ -400,6 +417,45 @@
     var errEl = shadow.querySelector('[data-err]');
     function field(name) { return shadow.querySelector('[data-field="' + name + '"]'); }
     function showError(msg) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; }
+
+    /* ---- Book appointment date/time (v0.4.1) ---- */
+    var whenInput = field('when');
+    var whenSummary = shadow.querySelector('[data-when-summary]');
+    var whenError = shadow.querySelector('[data-when-error]');
+    var bookConfirmBtn = shadow.querySelector('[data-act="book-confirm"]');
+    function whenTs() { return whenInput.value ? new Date(whenInput.value).getTime() : NaN; }
+    function refreshWhen() {
+      var ts = whenTs();
+      var err = Lib.validateBooking(ts, Date.now());
+      whenSummary.textContent = (!err && ts) ? '📅 ' + Lib.fmtWhenAt(ts) : '';
+      whenError.textContent = err;
+      whenError.style.display = err ? 'block' : 'none';
+      bookConfirmBtn.disabled = !!err;
+      shadow.querySelectorAll('[data-pick]').forEach(function (chip) {
+        chip.setAttribute('aria-pressed', String(Number(chip.getAttribute('data-pick')) === ts));
+      });
+    }
+    function renderPicks() {
+      var picks = Lib.quickPicks(Date.now());
+      shadow.querySelector('[data-picks]').innerHTML = picks.map(function (p) {
+        return '<button type="button" class="pickchip" data-pick="' + p.ts + '" aria-pressed="false">' +
+          esc(p.label) + '<small>' + esc(p.when) + '</small></button>';
+      }).join('');
+    }
+    whenInput.value = Lib.toLocalInputValue(Lib.defaultBooking(Date.now()));
+    whenInput.min = Lib.toLocalInputValue(Date.now());
+    whenInput.max = Lib.toLocalInputValue(Date.now() + 2 * 365 * 24 * 3600000);
+    renderPicks();
+    refreshWhen();
+    /* Clicking anywhere on the field opens the native picker; keyboard
+       focus + typing still edits segments manually. */
+    whenInput.addEventListener('click', function () {
+      try {
+        if (typeof whenInput.showPicker === 'function') whenInput.showPicker();
+      } catch (e) { whenInput.focus(); }
+    });
+    whenInput.addEventListener('input', refreshWhen);
+    whenInput.addEventListener('change', refreshWhen);
 
     backdrop.addEventListener('mousedown', function (e) { if (e.target === backdrop) closePopup(); });
 
@@ -425,6 +481,12 @@
         if (copyBtn) copyBtn.textContent = which === 'caller' ? 'Copy proof' : 'Copy note';
         return;
       }
+      var pick = e.target.closest('[data-pick]');
+      if (pick) {
+        whenInput.value = Lib.toLocalInputValue(Number(pick.getAttribute('data-pick')));
+        refreshWhen();
+        return;
+      }
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
@@ -435,10 +497,9 @@
         box.hidden = !box.hidden;
         btn.setAttribute('aria-expanded', String(!box.hidden));
         if (!box.hidden) {
-          var d = new Date(Date.now() + 60 * 60000);
-          d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-          field('when').value = d.toISOString().slice(0, 16);
-          field('when').focus();
+          renderPicks();
+          refreshWhen();
+          whenInput.focus();
         }
       }
       else if (act === 'now') submit('now', Date.now());
@@ -447,10 +508,9 @@
         submit(String(mins), Date.now() + mins * 60000);
       }
       else if (act === 'book-confirm') {
-        var val = field('when').value;
-        var when = val ? new Date(val).getTime() : NaN;
-        if (!when || when <= Date.now()) { showError('Pick a time in the future.'); return; }
-        if (when > Date.now() + 2 * 365 * 24 * 3600000) { showError('Pick a time within the next two years.'); return; }
+        var when = whenTs();
+        var err = Lib.validateBooking(when, Date.now());
+        if (err) { refreshWhen(); showError(err); return; }
         submit('book', when);
       }
       else if (act === 'copy') copyReceipt(btn);

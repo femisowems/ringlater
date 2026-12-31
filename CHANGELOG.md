@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1 — 2026-12-31
+
+- **Book appointment date/time fixed.** Clicking the field now opens the
+  native date/time picker (previously only the small calendar indicator
+  did, so clicks appeared to do nothing), with a visible calendar icon.
+  Quick-pick chips — In 2 hours, Tomorrow 9:00 AM, Tomorrow 2:00 PM,
+  Next weekday 9 AM, each labelled with the actual day/time — fill the
+  field in one tap, so manual entry is rarely needed. A live summary line
+  ("Fri, Jan 1 at 9:00 AM") and inline validation (past/too-far) with a
+  clear disabled Book button. Default is now a sensible slot (tomorrow
+  9 AM in the evening) instead of ~1 hour from now. Manual typing still
+  works via keyboard focus.
+
 ## 0.4.0 — 2026-12-31
 
 - **Logo A · Compact Modern applied** (picked earlier, now shipped): teal

@@ -364,6 +364,81 @@
     });
   }
 
+  /* ---- Book appointment quick picks (v0.4.1) ----
+     Clicking a bare datetime-local field in Chrome only focuses a segment;
+     the picker opens from the small calendar indicator or showPicker().
+     These helpers power quick-pick chips so manual entry is rarely needed. */
+  function atTime(base, addDays, hour, minute) {
+    var d = new Date(base);
+    d.setDate(d.getDate() + addDays);
+    d.setHours(hour, minute || 0, 0, 0);
+    return d.getTime();
+  }
+  function isWeekday(ts) {
+    var day = new Date(ts).getDay();
+    return day >= 1 && day <= 5;
+  }
+  /* Next weekday 9 AM strictly after the given timestamp's day. */
+  function nextWeekday9(fromTs) {
+    for (var i = 1; i <= 7; i++) {
+      var t = atTime(fromTs, i, 9, 0);
+      if (isWeekday(t)) return t;
+    }
+    return atTime(fromTs, 1, 9, 0);
+  }
+  /* Sensible default: +1h rounded up to the half hour during the day,
+     today 9 AM in the early morning, tomorrow 9 AM in the evening. */
+  function defaultBooking(nowTs) {
+    var now = new Date(nowTs);
+    var hour = now.getHours();
+    if (hour < 7) return atTime(nowTs, 0, 9, 0);
+    if (hour >= 17) return atTime(nowTs, 1, 9, 0);
+    var d = new Date(nowTs + 60 * 60000);
+    d.setSeconds(0, 0);
+    var rem = d.getMinutes() % 30;
+    if (rem) d.setMinutes(d.getMinutes() + (30 - rem));
+    if (d.getHours() >= 18) return atTime(nowTs, 1, 9, 0);
+    return d.getTime();
+  }
+  /* Four quick picks, all in the future, de-duplicated by timestamp. */
+  function quickPicks(nowTs) {
+    var twoHours = new Date(nowTs + 2 * 3600000);
+    twoHours.setSeconds(0, 0);
+    var rem = twoHours.getMinutes() % 15;
+    if (rem) twoHours.setMinutes(twoHours.getMinutes() + (15 - rem));
+    var tomorrow9 = atTime(nowTs, 1, 9, 0);
+    var tomorrow14 = atTime(nowTs, 1, 14, 0);
+    var weekday9 = nextWeekday9(nowTs);
+    /* Avoid a chip duplicating "Tomorrow 9 AM": step to the weekday after. */
+    if (weekday9 === tomorrow9) weekday9 = nextWeekday9(tomorrow9);
+    var picks = [
+      { id: 'plus2h', label: 'In 2 hours', ts: twoHours.getTime() },
+      { id: 'tomorrow9', label: 'Tomorrow 9:00 AM', ts: tomorrow9 },
+      { id: 'tomorrow14', label: 'Tomorrow 2:00 PM', ts: tomorrow14 },
+      { id: 'weekday9', label: 'Next weekday 9 AM', ts: weekday9 }
+    ];
+    var seen = {};
+    return picks.filter(function (p) {
+      if (p.ts <= nowTs || seen[p.ts]) return false;
+      seen[p.ts] = true;
+      p.when = fmtWhenAt(p.ts);
+      return true;
+    });
+  }
+  /* Format a timestamp as a datetime-local input value (local time). */
+  function toLocalInputValue(ts) {
+    var d = new Date(ts);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  }
+  /* Existing booking rules, shared by UI validation and submit. */
+  function validateBooking(ts, nowTs) {
+    if (!ts || isNaN(ts)) return 'Pick a date and time.';
+    if (ts <= nowTs) return 'Pick a time in the future.';
+    if (ts > nowTs + 2 * 365 * 24 * 3600000) return 'Pick a time within the next two years.';
+    return '';
+  }
+
   global.RingLaterLib = {
     EMERGENCY: EMERGENCY,
     SERVICE_CODES: SERVICE_CODES,
@@ -390,6 +465,10 @@
     parseVersion: parseVersion,
     compareVersions: compareVersions,
     parseRelease: parseRelease,
-    interpretUpdateResponse: interpretUpdateResponse
+    interpretUpdateResponse: interpretUpdateResponse,
+    defaultBooking: defaultBooking,
+    quickPicks: quickPicks,
+    toLocalInputValue: toLocalInputValue,
+    validateBooking: validateBooking
   };
 })(typeof self !== 'undefined' ? self : this);
