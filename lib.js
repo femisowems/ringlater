@@ -212,11 +212,11 @@
     var base = { checkedAt: now, latestVersion: '', downloadUrl: '', releaseUrl: UPDATE_PAGE_URL };
     if (status === 404) {
       return Object.assign(base, { status: 'unavailable',
-        message: "Couldn't check automatically (the release feed needs GitHub sign-in while the repo is private). Use the download button — it opens GitHub where you're signed in." });
+        message: "Auto-check unavailable while the repo is private — Download opens GitHub signed-in." });
     }
     if (status !== 200) {
       return Object.assign(base, { status: 'error',
-        message: "Couldn't check for updates (feed returned " + status + '). Try again later, or use the download button.' });
+        message: "Couldn't check (feed returned " + status + '). Try Download instead.' });
     }
     var rel = parseRelease(json, currentVersion);
     if (!rel) {

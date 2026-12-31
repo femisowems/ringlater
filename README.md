@@ -25,7 +25,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.2.0.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.2.1.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -83,7 +83,7 @@ cross-origin read.
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.2)
+## Honest limits (v0.2.1)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can

@@ -86,7 +86,7 @@
     ':host{all:initial}',
     '.backdrop{position:fixed;inset:0;background:rgba(10,25,22,.45);z-index:2147483646;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
     '@media(min-width:640px){.backdrop{align-items:center}}',
-    '.sheet{background:#fff;color:#14201d;width:min(430px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.3);box-sizing:border-box}',
+    '.sheet{background:#fff;color:#14201d;width:min(430px,100vw);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.3);box-sizing:border-box}',
     '@media(min-width:640px){.sheet{border-radius:20px}}',
     '.grab{width:40px;height:4px;border-radius:2px;background:#d7e2de;margin:0 auto 12px}',
     '.head{display:flex;align-items:flex-start;gap:10px}',
@@ -124,7 +124,8 @@
     '.btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}',
     '.honest{font-size:12.5px;color:#5b6f6a;line-height:1.45;margin-top:11px}',
     '.err{color:#b42318;font-size:13px;margin-top:8px;display:none}',
-    'button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}'
+    'button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}',
+    '@media(max-width:380px){.sheet{padding:16px 14px 12px}.tiles{gap:6px}.tile b{font-size:15px}.row2{grid-template-columns:1fr}.foot{flex-wrap:wrap}}'
   ].join('\n');
 
   function openPopup(parsed, label) {

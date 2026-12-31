@@ -149,7 +149,7 @@ function checkForUpdates(sendResponse) {
     .catch(function () {
       finish({ status: 'error', checkedAt: Date.now(), latestVersion: '',
         downloadUrl: '', releaseUrl: Lib.UPDATE_PAGE_URL,
-        message: "Couldn't check for updates (network error). Use the download button to check on GitHub." });
+        message: "Couldn't check (network error) — try Download instead." });
     });
 }
 

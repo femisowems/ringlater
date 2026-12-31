@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-12-31
+
+- Toolbar popup layout fix: the popup no longer caps its width against
+  Chrome's initially small popup viewport (`max-width:100vw` removed,
+  explicit 360px width), so the tagline, toggle, and Updates card render
+  at full width instead of squeezed. Shorter update-status copy; same
+  squeeze audit applied to Options, the on-page popup, and `test.html`.
+
 ## 0.2.0 — 2026-12-31
 
 - Update checker: daily automatic check against GitHub Releases (toggle in

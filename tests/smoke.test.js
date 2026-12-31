@@ -156,4 +156,13 @@ check('update response: available / current / error', () => {
   assert.strictEqual(Lib.interpretUpdateResponse(200, {}, '0.2.0', 5).status, 'error');
 });
 
+check('popup layout: fixed width, no viewport cap', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'popup.css'), 'utf8');
+  assert(!css.includes('max-width:100vw'), 'no 100vw cap on popup body');
+  assert(css.includes('html,body{width:360px}'), 'explicit 360px popup width');
+  assert(css.includes('.switch{position:relative;flex:none;width:48px'), 'toggle fixed size');
+  const st = Lib.interpretUpdateResponse(404, null, '0.2.1', 1);
+  assert(st.message.length <= 90, 'private-repo status copy stays short');
+});
+
 console.log(`\n${passed} checks passed`);
