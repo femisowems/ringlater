@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.4.2');
+  assert.strictEqual(manifest.version, '0.4.3');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -349,6 +349,17 @@ check('v0.4.1 wiring: showPicker, chips, summary', () => {
   assert(content.includes('data-when-summary') && content.includes('aria-describedby'), 'summary + describedby');
   assert(content.includes('calendar-picker-indicator'), 'visible calendar affordance');
   assert(!content.includes('Date.now() + 60 * 60000);\n          d.setMinutes'), 'near-now default gone');
+});
+
+check('v0.4.3 wiring: prominent calendar button, chips above Book', () => {
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('class="calbtn"') && content.includes('data-act="pick-when"'), 'calendar button');
+  assert(content.includes('aria-label="Pick date and time"') && content.includes('title="Pick date and time"'), 'labelled');
+  assert(content.includes('<svg viewBox="0 0 24 24"'), 'inline calendar svg');
+  assert(content.includes('Tap the calendar to pick a day and time.'), 'helper text');
+  assert(content.includes("act === 'pick-when') openWhenPicker()"), 'button opens picker');
+  assert(content.indexOf('data-picks') < content.indexOf('data-act="book-confirm"'), 'chips above Book button');
+  assert(content.indexOf('data-when-summary') < content.indexOf('data-act="book-confirm"'), 'summary above Book button');
 });
 
 console.log(`\n${passed} checks passed`);

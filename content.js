@@ -314,9 +314,15 @@
     '.confirm{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;background:#14201d;color:#fff;font-size:15.5px;font-weight:700;cursor:pointer}',
     '.confirm:disabled{opacity:.45;cursor:not-allowed}',
     '.booklabel{display:block;font-size:13px;font-weight:600;color:#33473f;margin-top:12px}',
-    '.whenwrap{position:relative}',
-    'input[type="datetime-local"]{cursor:pointer;padding-right:44px}',
-    'input[type="datetime-local"]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer;width:22px;height:22px;filter:invert(32%) sepia(38%) saturate(900%) hue-rotate(130deg)}',
+    '.whenhelp{font-size:12.5px;color:#5b6f6a;margin-top:2px}',
+    '.whenwrap{display:flex;align-items:stretch;margin-top:8px;border:1px solid #cfddd8;border-radius:12px;background:#fff;overflow:hidden}',
+    '.whenwrap:focus-within{outline:3px solid #2dd4bf;outline-offset:2px;border-color:#0f766e}',
+    '.whenwrap input[type="datetime-local"]{flex:1;min-width:0;width:auto;margin-top:0;border:0;border-radius:0;cursor:pointer}',
+    '.whenwrap input[type="datetime-local"]:focus-visible{outline:none}',
+    'input[type="datetime-local"]::-webkit-calendar-picker-indicator{display:none}',
+    '.calbtn{flex:none;width:52px;min-height:48px;border:0;background:#0f766e;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}',
+    '.calbtn:hover{background:#0b5f58}',
+    '.calbtn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
     '.pickchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}',
     '.pickchip{min-height:44px;padding:8px 12px;border:1px solid #cfddd8;border-radius:999px;background:#f8fbfa;font-size:13.5px;cursor:pointer;color:#243832;text-align:left}',
     '.pickchip small{display:block;font-size:11.5px;color:#0f766e;font-weight:600}',
@@ -399,7 +405,11 @@
       '<div data-book hidden>' +
       '<div class="pickchips" data-picks role="group" aria-label="Quick pick a time"></div>' +
       '<label class="booklabel" for="rl-when">Or pick any date and time</label>' +
-      '<div class="whenwrap"><input type="datetime-local" id="rl-when" data-field="when" aria-describedby="rl-when-summary rl-when-error"></div>' +
+      '<div class="whenhelp">Tap the calendar to pick a day and time.</div>' +
+      '<div class="whenwrap"><input type="datetime-local" id="rl-when" data-field="when" aria-describedby="rl-when-summary rl-when-error">' +
+      '<button type="button" class="calbtn" data-act="pick-when" aria-label="Pick date and time" title="Pick date and time">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +
+      '</button></div>' +
       '<div class="whensummary" id="rl-when-summary" data-when-summary aria-live="polite"></div>' +
       '<div class="whenerr" id="rl-when-error" data-when-error role="alert"></div>' +
       '<button class="confirm" data-act="book-confirm">Book this call</button></div>' +
@@ -447,13 +457,15 @@
     whenInput.max = Lib.toLocalInputValue(Date.now() + 2 * 365 * 24 * 3600000);
     renderPicks();
     refreshWhen();
-    /* Clicking anywhere on the field opens the native picker; keyboard
-       focus + typing still edits segments manually. */
-    whenInput.addEventListener('click', function () {
+    /* Clicking the field or the prominent calendar button opens the
+       native picker; keyboard focus + typing still edits manually. */
+    function openWhenPicker() {
       try {
         if (typeof whenInput.showPicker === 'function') whenInput.showPicker();
+        else whenInput.focus();
       } catch (e) { whenInput.focus(); }
-    });
+    }
+    whenInput.addEventListener('click', openWhenPicker);
     whenInput.addEventListener('input', refreshWhen);
     whenInput.addEventListener('change', refreshWhen);
 
@@ -490,7 +502,8 @@
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
-      if (act === 'close') closePopup();
+      if (act === 'pick-when') openWhenPicker();
+      else if (act === 'close') closePopup();
       else if (act === 'just-dial') { closePopup(); dial(parsed); }
       else if (act === 'book-toggle') {
         var box = shadow.querySelector('[data-book]');

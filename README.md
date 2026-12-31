@@ -14,7 +14,7 @@ teal underline; click, or Tab + Enter) — and shows a small popup first:
   detail first, so even a missed call leaves a note.
 - **In 15 / 30 / 60 minutes** — schedule the call; RingLater reminds you
   5 minutes before and again at the time.
-- **Book appointment** — pick a day and time.
+- **Book appointment** — quick-pick chips, or tap the teal calendar button to pick any day and time.
 
 Every choice creates a **receipt** (reference like `RL-7K2Q`, timestamp,
 number, website, reason/detail) with two texts: your proof, and a note for the
@@ -37,7 +37,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.4.2.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.4.3.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -105,7 +105,7 @@ permission: GitHub's API allows the cross-origin read. Bugs and ideas:
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.4.2)
+## Honest limits (v0.4.3)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can

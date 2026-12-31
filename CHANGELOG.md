@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.3 — 2026-12-31
+
+- Book appointment: prominent teal calendar button attached to the
+  date/time field (white calendar icon, "Pick date and time"), helper
+  text, and a shared focus ring — the picker affordance is now obvious
+  instead of relying on Chrome's tiny native indicator (hidden to avoid
+  duplication). Field or button click opens the native picker; manual
+  typing still works. Quick-pick chips and summary verified above the
+  Book button.
+
 ## 0.4.2 — 2026-12-31
 
 - **Repository is public.** The update checker now reads the public
