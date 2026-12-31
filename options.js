@@ -39,6 +39,11 @@
   });
   var savedEl = document.getElementById('saved');
 
+  chrome.storage.local.get(['webhookStatus'], function (res) {
+    var w = res.webhookStatus;
+    if (w) document.getElementById('webhook-status').textContent =
+      'Last webhook delivery: ' + (w.ok ? '✓ ' : '✕ ') + w.detail + ' (' + Lib.fmtWhen(w.at) + ')';
+  });
   chrome.storage.local.get(['settings'], function (res) {
     var s = res.settings || {};
     fields.enabled.checked = s.enabled !== false;

@@ -4,6 +4,8 @@
   'use strict';
 
   var EMERGENCY = ['911', '112', '999', '000', '111', '110', '119', '118', '108', '100', '101', '102'];
+  /* NANP N11 service codes (211/311/411/511/611/711/811/911) dial directly too. */
+  var SERVICE_CODES = ['211','311','411','511','611','711','811'];
   var REASONS = ['Quote', 'Emergency', 'Existing job', 'Billing', 'Reschedule', 'Other'];
 
   /* Update feed: single place to change if the repo goes public or the
@@ -50,7 +52,7 @@
 
   function isEmergency(digits) {
     var d = digitsOf(digits);
-    return EMERGENCY.indexOf(d) !== -1;
+    return EMERGENCY.indexOf(d) !== -1 || SERVICE_CODES.indexOf(d) !== -1;
   }
 
   /* Friendly display for common NANP numbers; otherwise group lightly. */
@@ -67,12 +69,16 @@
   /* Extract a plausible phone number from selected text. */
   function extractFromText(text) {
     if (!text) return null;
+    var found = findPhoneNumbers(text);
+    if (found.length) return found[0].parsed;
+    if (/^\s*\d{4}-\d{2}-\d{2}\s*$/.test(String(text))) return null; // a date
     var candidates = String(text).match(/\+?[\d][\d\s().-]{5,}\d/g) || [];
     for (var i = 0; i < candidates.length; i++) {
       var d = digitsOf(candidates[i]);
       if (d.length >= 7 && d.length <= 15) return parseTel(candidates[i]);
     }
     var only = digitsOf(text);
+    if (/^\d{4}-\d{2}-\d{2}/.test(String(text).trim())) return null; // a date, not a number
     if (only.length >= 7 && only.length <= 15) return parseTel(text);
     return null;
   }
@@ -251,7 +257,8 @@
     if (!host || !excludedHosts) return false;
     var h = String(host).toLowerCase();
     return excludedHosts.some(function (entry) {
-      var e = String(entry || '').trim().toLowerCase().replace(/^\*\./, '');
+      var e = String(entry || '').trim().toLowerCase().replace(/^\*\./, '')
+        .replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/:\d+$/, '').replace(/\.$/, '');
       return e && (h === e || h.slice(-(e.length + 1)) === '.' + e);
     });
   }
@@ -259,7 +266,8 @@
   function parseExcluded(text) {
     return String(text || '')
       .split(/[\n,]+/)
-      .map(function (s) { return s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); })
+      .map(function (s) { return s.trim().toLowerCase().replace(/^\*\./, '')
+        .replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/:\d+$/, '').replace(/\.$/, ''); })
       .filter(Boolean);
   }
 
@@ -277,6 +285,7 @@
     var diff = scheduledFor - now;
     if (diff <= 0) return 'due now';
     var mins = Math.round(diff / 60000);
+    if (diff < 60000) return 'in under a minute';
     if (mins < 60) return 'in ' + mins + ' min';
     var hrs = Math.floor(mins / 60);
     var rem = mins % 60;
@@ -357,6 +366,7 @@
 
   global.RingLaterLib = {
     EMERGENCY: EMERGENCY,
+    SERVICE_CODES: SERVICE_CODES,
     REASONS: REASONS,
     digitsOf: digitsOf,
     parseTel: parseTel,

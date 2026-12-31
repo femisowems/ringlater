@@ -250,4 +250,40 @@ check('detection wiring present in content/options', () => {
   assert(options.includes('Detect plain-text numbers'), 'options toggle label');
 });
 
+// v0.4.0 sweep
+check('service codes dial directly', () => {
+  for (const code of ['211','311','411','511','611','711','811']) {
+    assert.strictEqual(Lib.parseTel('tel:' + code).emergency, true, code);
+    assert.strictEqual(Lib.findPhoneNumbers(code).length, 0, code);
+  }
+});
+check('excluded hosts tolerate ports, paths, wildcards', () => {
+  assert.strictEqual(Lib.isExcluded('www.example.com', ['*.example.com:8443/path']), true);
+  assert.strictEqual(Lib.parseExcluded('*.Example.com:8443/x').join(','), 'example.com');
+});
+check('countdown under a minute', () => {
+  assert.strictEqual(Lib.countdown(1030000, 1000000), 'in under a minute');
+});
+check('extractFromText prefers real shapes, rejects dates', () => {
+  assert.strictEqual(Lib.extractFromText('Call (403) 555-0148 on 2026-12-31').digits, '4035550148');
+  assert.strictEqual(Lib.extractFromText('2026-12-31'), null);
+});
+check('v0.4.0 wiring: logo, revive, manifest', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert.strictEqual(manifest.version, '0.4.0');
+  assert(manifest.description.length <= 132, 'store-length description');
+  assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
+  for (const size of [16, 32, 48, 128]) {
+    const png = fs.readFileSync(path.join(__dirname, '..', 'icons', 'icon' + size + '.png'));
+    assert.strictEqual(png.readUInt32BE(16), size, 'icon' + size + ' width');
+    assert.strictEqual(png.readUInt32BE(20), size, 'icon' + size + ' height');
+  }
+  const popup = fs.readFileSync(path.join(__dirname, '..', 'popup.js'), 'utf8');
+  assert(popup.includes('executeScript') && popup.includes('reload-tab'), 'tab revive + fallback');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes('reconcileScheduled') && bg.includes('sendToTab'), 'startup reconcile + revive');
+  const logo = fs.readFileSync(path.join(__dirname, '..', 'assets', 'logo.svg'), 'utf8');
+  assert(logo.includes('#f59e0b') && logo.includes('#0f766e'), 'Compact Modern colours');
+});
+
 console.log(`\n${passed} checks passed`);

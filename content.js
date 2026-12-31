@@ -122,6 +122,7 @@
       }
       return;
     }
+    skipCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
     var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
       acceptNode: function (node) {
         if (processedNodes && processedNodes.has(node)) return NodeFilter.FILTER_REJECT;
@@ -130,7 +131,6 @@
         return NodeFilter.FILTER_ACCEPT;
       }
     });
-    skipCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
     var nodes = [];
     var node;
     while ((node = walker.nextNode()) && nodes.length < MAX_NODES_PER_PASS) nodes.push(node);
@@ -154,7 +154,7 @@
     scanTimer = setTimeout(function () {
       scanTimer = null;
       scanRoot(root || document.body);
-    }, 400);
+    }, 700);
   }
 
   function startDetection() {
@@ -270,11 +270,14 @@
     if (event.key === 'Escape') { event.preventDefault(); closePopup(); }
     if (event.key === 'Tab' && hostEl) {
       var focusables = hostEl.shadowRoot.querySelectorAll('button, input, [href], summary');
-      var list = Array.prototype.filter.call(focusables, function (el) { return !el.disabled && el.offsetParent !== null; });
+      var list = Array.prototype.filter.call(focusables, function (el) {
+        return !el.disabled && el.getClientRects().length > 0;
+      });
       if (!list.length) return;
       var first = list[0], last = list[list.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      var active = hostEl.shadowRoot.activeElement;
+      if (event.shiftKey && active === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
     }
   }
 
@@ -292,7 +295,7 @@
     '.close{flex:none;width:44px;height:44px;border:1px solid #d7e2de;background:#f4f8f7;border-radius:50%;font-size:16px;cursor:pointer;color:#33473f}',
     '.status{display:flex;align-items:center;gap:8px;background:#eef6f3;border-radius:999px;padding:7px 12px;font-size:13px;color:#1d5c4d;margin:12px 0 4px;width:fit-content;max-width:100%}',
     '.dot{width:8px;height:8px;border-radius:50%;background:#1d9e75;flex:none}',
-    '.label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#7a8d87;margin:14px 0 8px}',
+    '.label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#5b6f6a;margin:14px 0 8px}',
     '.chips{display:flex;flex-wrap:wrap;gap:7px}',
     '.chip{min-height:44px;padding:8px 13px;border:1px solid #cfddd8;border-radius:999px;background:#fff;font-size:14px;cursor:pointer;color:#243832}',
     '.chip[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:600}',
@@ -354,10 +357,10 @@
     var backdrop = document.createElement('div');
     backdrop.className = 'backdrop';
     backdrop.innerHTML =
-      '<div class="sheet" role="dialog" aria-modal="true" aria-label="RingLater call choices">' +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rl-num">' +
       '<div class="grab" aria-hidden="true"></div>' +
       '<div class="head"><div class="title">' +
-      '<div class="num">' + esc(parsed.display) + '</div>' +
+      '<div class="num" id="rl-num">' + esc(parsed.display) + '</div>' +
       '<div class="sub">' + esc(label && label !== parsed.display ? label + ' · ' : '') + esc(location.hostname) + '</div>' +
       '</div><button class="close" data-act="close" aria-label="Close">✕</button></div>' +
       '<div class="status"><span class="dot"></span><span>Popup first — your phone app only opens if you pick Call now.</span></div>' +
@@ -447,6 +450,7 @@
         var val = field('when').value;
         var when = val ? new Date(val).getTime() : NaN;
         if (!when || when <= Date.now()) { showError('Pick a time in the future.'); return; }
+        if (when > Date.now() + 2 * 365 * 24 * 3600000) { showError('Pick a time within the next two years.'); return; }
         submit('book', when);
       }
       else if (act === 'copy') copyReceipt(btn);

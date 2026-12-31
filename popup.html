@@ -9,8 +9,8 @@
 <header>
   <img src="icons/icon48.png" alt="" width="40" height="40">
   <div class="grow">
-    <h1>RingLater</h1>
-    <p>Tap a number, get a popup — not the phone app.</p>
+    <h1>Ring<span class="later">Later</span></h1>
+    <p>Tap a number. Pick when it rings.</p>
   </div>
   <label class="switch" title="Intercept phone-number clicks">
     <input type="checkbox" id="enabled" aria-label="Intercept phone-number clicks">
@@ -49,6 +49,7 @@
   <button id="options">Options</button>
 </footer>
 <p class="note" id="status" role="status"></p>
+<div class="row" id="reload-row" hidden style="padding:0 16px 13px;margin:0"><button id="reload-tab">Reload this tab</button></div>
 
 <script src="lib.js"></script>
 <script src="popup.js"></script>

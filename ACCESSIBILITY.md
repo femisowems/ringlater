@@ -24,7 +24,8 @@ easy to use as dialling. Current goals and state, honestly stated:
   claim is made. The targets above are design goals checked by hand.
 - Screen-reader testing across Chrome/VoiceOver/NVDA combinations is still
   pending, as is a reduced-motion pass (the popup currently has no
-  animation to reduce).
+  animation to reduce). Label/heading greys were darkened in v0.4.0 after a
+  contrast spot-check; a full contrast audit is still pending.
 
 ## Reporting a barrier
 

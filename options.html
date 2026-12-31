@@ -10,7 +10,7 @@
 <header>
   <img src="icons/icon48.png" alt="" width="40" height="40">
   <div class="grow">
-    <h1>RingLater options</h1>
+    <h1>Ring<span class="later">Later</span> options</h1>
     <p>Everything is stored locally in your browser. No account, no tracking.</p>
   </div>
 </header>
@@ -37,12 +37,12 @@
   <label class="field" for="name">Your name
     <small>Prefilled on receipts so the other side knows who called.</small>
   </label>
-  <input type="text" id="name" autocomplete="name" placeholder="e.g. Alex Example">
+  <input type="text" id="name" maxlength="80" autocomplete="name" placeholder="e.g. Alex Example">
 
   <label class="field" for="mobile">Your mobile
     <small>Prefilled as the call-back number on receipts.</small>
   </label>
-  <input type="tel" id="mobile" autocomplete="tel" placeholder="e.g. (437) 555-0100">
+  <input type="tel" id="mobile" maxlength="32" autocomplete="tel" placeholder="e.g. (437) 555-0100">
 
   <label class="field" for="excluded">Excluded websites
     <small>One host per line. On these sites, number clicks dial as usual.
@@ -56,6 +56,7 @@
     the texts to both parties. The extension itself cannot send SMS.</small>
   </label>
   <input type="url" id="webhook" placeholder="https://your-endpoint.example/ringlater">
+  <p class="note" id="webhook-status" role="status" style="margin-top:8px"></p>
 
   <h2 style="margin-top:28px">Updates</h2>
   <p class="note" id="version-line"></p>

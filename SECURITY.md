@@ -23,7 +23,12 @@ window to fix before any public disclosure.
 - RingLater stores settings, scheduled calls, and receipts locally in
   `chrome.storage.local`. It makes no network calls unless the user configures
   their own webhook (HTTPS required; HTTP only for localhost), for which Chrome
-  requests an optional permission for that single origin.
+  requests an optional permission for that single origin. The only other
+  network call is the daily update check against GitHub Releases (a plain
+  version lookup, no user data; toggle in Options).
 - Emergency numbers are never intercepted.
-- The content script only listens for clicks on `tel:` links; page-derived
-  values shown in the popup are escaped before rendering.
+- The content script listens for clicks on `tel:` links and (toggleable)
+  scans visible page text locally for phone-number shapes to underline;
+  nothing it reads leaves the machine. Page-derived values shown in the
+  popup are escaped before rendering. `activeTab` + `scripting` are used
+  only to revive the tab the user just invoked RingLater on.

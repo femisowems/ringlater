@@ -39,6 +39,9 @@ function sanitizeReceipt(r) {
   var createdAt = Number(r.createdAt) || Date.now();
   var scheduledFor = r.choice === 'now' ? null : (Number(r.scheduledFor) || null);
   if (r.choice !== 'now' && !scheduledFor) return null;
+  /* Reject stale/absurd bookings (clock skew grace: 5 min; horizon: 2 years). */
+  if (scheduledFor && (scheduledFor < Date.now() - 5 * 60000 ||
+      scheduledFor > Date.now() + 2 * 365 * 24 * 3600000)) return null;
   return {
     id: str(r.id, 40) || ('r' + createdAt.toString(36)),
     ref: /^RL-[A-Z0-9]{4}$/.test(r.ref || '') ? r.ref : Lib.makeRef(),
@@ -60,10 +63,15 @@ function sanitizeReceipt(r) {
 
 function saveReceipt(receipt, sendResponse) {
   getAll(function (data) {
-    var receipts = [receipt].concat(data.receipts).slice(0, 200);
-    var scheduled = data.scheduled;
+    var receipts = [receipt].concat(
+      data.receipts.filter(function (r) { return r.id !== receipt.id; })).slice(0, 200);
+    /* Prune long-past entries so the queue cannot grow without bound. */
+    var cutoff = Date.now() - 7 * 24 * 3600000;
+    var scheduled = data.scheduled.filter(function (s) {
+      return s.id !== receipt.id && s.scheduledFor > cutoff;
+    });
     if (receipt.choice !== 'now' && receipt.scheduledFor) {
-      scheduled = [receipt].concat(scheduled.filter(function (s) { return s.id !== receipt.id; }));
+      scheduled = [receipt].concat(scheduled).slice(0, 200);
       setAlarmsFor(receipt);
     }
     chrome.storage.local.set({ receipts: receipts, scheduled: scheduled }, function () {
@@ -82,11 +90,20 @@ function maybeWebhook(settings, receipt) {
     (parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1');
   if (parsedUrl.protocol !== 'https:' && !localHttp) return;
   var texts = Lib.receiptTexts(receipt);
+  var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+  function record(ok, detail) {
+    if (timer) clearTimeout(timer);
+    chrome.storage.local.set({ webhookStatus: { ok: ok, at: Date.now(), detail: detail } });
+  }
   fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ source: 'ringlater-extension', receipt: receipt, texts: texts })
-  }).catch(function () { /* user's endpoint; failure is non-fatal */ });
+    body: JSON.stringify({ source: 'ringlater-extension', receipt: receipt, texts: texts }),
+    signal: controller ? controller.signal : undefined
+  }).then(function (res) {
+    record(res.ok, res.ok ? 'Delivered (HTTP ' + res.status + ')' : 'Endpoint returned HTTP ' + res.status);
+  }).catch(function () { record(false, 'Could not reach the webhook endpoint.'); });
 }
 
 
@@ -117,9 +134,18 @@ function setUpdateBadge(state) {
   }
 }
 
+var updateCheckInFlight = false;
 function checkForUpdates(sendResponse) {
+  if (updateCheckInFlight) {
+    if (sendResponse) chrome.storage.local.get(['updateCheck'], function (res) {
+      sendResponse({ ok: true, updateCheck: res.updateCheck || null });
+    });
+    return;
+  }
+  updateCheckInFlight = true;
   var current = chrome.runtime.getManifest().version;
   function finish(state) {
+    updateCheckInFlight = false;
     chrome.storage.local.get(['updateCheck'], function (res) {
       var prev = res.updateCheck || {};
       chrome.storage.local.set({ updateCheck: state }, function () {
@@ -136,7 +162,11 @@ function checkForUpdates(sendResponse) {
       });
     });
   }
-  fetch(Lib.UPDATE_FEED_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
+  var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
+  fetch(Lib.UPDATE_FEED_URL, { headers: { 'Accept': 'application/vnd.github+json' },
+    signal: controller ? controller.signal : undefined })
+    .then(function (res) { if (timer) clearTimeout(timer); return res; })
     .then(function (res) {
       if (res.status !== 200) {
         finish(Lib.interpretUpdateResponse(res.status, null, current, Date.now()));
@@ -168,6 +198,60 @@ function ensureUpdateAlarm() {
       var last = res.updateCheck && res.updateCheck.checkedAt;
       if (!last || Date.now() - last > UPDATE_PERIOD_MINUTES * 60000) checkForUpdates();
       else setUpdateBadge(res.updateCheck);
+    });
+  });
+}
+
+/* --- Reaching already-open tabs -----------------------------------------
+   After install/update, tabs opened earlier hold an orphaned content
+   script that no longer answers messages. Rather than demanding broad
+   host access to re-inject everywhere, we use the activeTab grant that a
+   toolbar/context-menu invocation already gives us, plus the scripting
+   permission, to inject into just that tab on demand. The content script
+   is idempotent (window flag), so re-injection never duplicates UI or
+   plain-text wrapping. Browser-internal pages still refuse, honestly. */
+function sendToTab(tabId, msg, cb) {
+  chrome.tabs.sendMessage(tabId, msg, function () {
+    if (!chrome.runtime.lastError) { cb(true); return; }
+    if (!chrome.scripting || !chrome.scripting.executeScript) { cb(false); return; }
+    chrome.scripting.executeScript(
+      { target: { tabId: tabId }, files: ['lib.js', 'content.js'] },
+      function () {
+        if (chrome.runtime.lastError) { cb(false); return; }
+        chrome.tabs.sendMessage(tabId, msg, function () {
+          cb(!chrome.runtime.lastError);
+        });
+      });
+  });
+}
+
+/* On startup/install: re-arm alarms, and surface calls that came due
+   while Chrome was closed (within 24h) instead of silently dropping them. */
+function reconcileScheduled() {
+  getAll(function (data) {
+    var now = Date.now();
+    var changed = false;
+    var scheduled = data.scheduled.map(function (item) {
+      if (item.status === 'scheduled' && item.scheduledFor <= now) {
+        changed = true;
+        if (now - item.scheduledFor <= 24 * 3600000) {
+          chrome.notifications.create('rl-note-due-' + item.id, {
+            type: 'basic', iconUrl: 'icons/icon128.png',
+            title: 'RingLater: time to call ' + item.display,
+            message: 'This came due while Chrome was closed · ref ' + item.ref,
+            priority: 2, requireInteraction: true
+          });
+          return Object.assign({}, item, { status: 'due' });
+        }
+        return Object.assign({}, item, { status: 'missed' });
+      }
+      return item;
+    }).filter(function (item) { return item.scheduledFor > now - 7 * 24 * 3600000; });
+    if (changed || scheduled.length !== data.scheduled.length) {
+      chrome.storage.local.set({ scheduled: scheduled });
+    }
+    scheduled.forEach(function (item) {
+      if (item.status === 'scheduled') setAlarmsFor(item);
     });
   });
 }
@@ -242,7 +326,7 @@ chrome.notifications.onClicked.addListener(function (notificationId) {
     });
     return;
   }
-  chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
+  chrome.tabs.create({ url: chrome.runtime.getURL('popup.html?queue=1') });
 });
 
 chrome.storage.onChanged.addListener(function (changes, area) {
@@ -261,15 +345,12 @@ function ensureContextMenu() {
 chrome.runtime.onInstalled.addListener(function () {
   ensureContextMenu();
   ensureUpdateAlarm();
-  getAll(function (data) {
-    if (!data.settings) chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
-    data.scheduled.forEach(setAlarmsFor);
-  });
+  reconcileScheduled();
 });
 chrome.runtime.onStartup.addListener(function () {
   ensureContextMenu();
   ensureUpdateAlarm();
-  getAll(function (data) { data.scheduled.forEach(setAlarmsFor); });
+  reconcileScheduled();
 });
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
@@ -285,13 +366,20 @@ chrome.contextMenus.onClicked.addListener(function (info, tab) {
     });
     return;
   }
-  if (parsed.emergency) return; // never intercept emergency numbers
-  chrome.tabs.sendMessage(tab.id, { type: 'RL_OPEN', number: parsed.number, label: '' }, function () {
-    if (chrome.runtime.lastError) {
+  if (parsed.emergency) {
+    chrome.notifications.create('rl-emergency-' + Date.now(), {
+      type: 'basic', iconUrl: 'icons/icon128.png',
+      title: 'RingLater',
+      message: 'Emergency/service numbers always dial directly — RingLater never intercepts them.'
+    });
+    return;
+  }
+  sendToTab(tab.id, { type: 'RL_OPEN', number: parsed.number, label: '' }, function (ok) {
+    if (!ok) {
       chrome.notifications.create('rl-noinject-' + Date.now(), {
         type: 'basic', iconUrl: 'icons/icon128.png',
         title: 'RingLater',
-        message: 'RingLater cannot run on this page (browser-internal pages are off-limits).'
+        message: 'RingLater cannot run on this page (browser-internal pages are off-limits). Reload the tab and try again.'
       });
     }
   });

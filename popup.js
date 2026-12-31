@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   var Lib = window.RingLaterLib;
+  if (/[?&]queue=1/.test(location.search)) document.body.classList.add('page');
   var upcomingEl = document.getElementById('upcoming');
   var historyEl = document.getElementById('history');
   var statusEl = document.getElementById('status');
@@ -126,22 +127,47 @@
     chrome.runtime.openOptionsPage();
   });
 
+  var reloadRow = document.getElementById('reload-row');
+  var lastTabId = null;
+  document.getElementById('reload-tab').addEventListener('click', function () {
+    if (lastTabId != null && chrome.tabs.reload) {
+      chrome.tabs.reload(lastTabId);
+      statusEl.textContent = 'Tab reloading — open RingLater again and tap Test popup.';
+      reloadRow.hidden = true;
+    }
+  });
   document.getElementById('test').addEventListener('click', function () {
-    // No "tabs" permission by design: query the active tab id only and let
-    // sendMessage fail honestly on browser-internal pages.
+    /* activeTab (granted by opening this popup) + scripting lets us revive
+       tabs opened before install/update, whose content script is orphaned,
+       without broad host access. Internal pages still refuse honestly. */
     chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
       var target = tabs && tabs[0];
       if (!target || target.id == null) {
         statusEl.textContent = 'Open any normal website tab first, then tap Test popup.';
         return;
       }
-      chrome.tabs.sendMessage(target.id, { type: 'RL_TEST' }, function () {
-        if (chrome.runtime.lastError) {
-          statusEl.textContent = 'Could not reach that tab — reload it (extensions cannot inject into already-open or browser-internal pages), then try again.';
-        } else {
+      lastTabId = target.id;
+      function done(ok) {
+        if (ok) {
+          reloadRow.hidden = true;
           statusEl.textContent = 'Test popup sent to the active tab.';
-          if (window.innerWidth < 500) window.close();
+          if (window.innerWidth < 500 && !document.body.classList.contains('page')) window.close();
+        } else {
+          statusEl.textContent = 'Could not reach that tab. Browser-internal pages (chrome://, Web Store) are off-limits; on a normal site, reload the tab and try again.';
+          reloadRow.hidden = false;
         }
+      }
+      chrome.tabs.sendMessage(target.id, { type: 'RL_TEST' }, function () {
+        if (!chrome.runtime.lastError) { done(true); return; }
+        if (!chrome.scripting || !chrome.scripting.executeScript) { done(false); return; }
+        chrome.scripting.executeScript(
+          { target: { tabId: target.id }, files: ['lib.js', 'content.js'] },
+          function () {
+            if (chrome.runtime.lastError) { done(false); return; }
+            chrome.tabs.sendMessage(target.id, { type: 'RL_TEST' }, function () {
+              done(!chrome.runtime.lastError);
+            });
+          });
       });
     });
   });

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.0 — 2026-12-31
+
+- **Logo A · Compact Modern applied** (picked earlier, now shipped): teal
+  open ring-clock with amber picked-moment dot regenerated at
+  16/32/48/128px, `assets/logo.svg` + `assets/banner.svg` added, popup and
+  Options headers use the Ring**Later** lockup and the tagline “Tap a
+  number. Pick when it rings.”
+- **Already-open tabs revive on demand.** Test popup and the right-click
+  menu now re-inject into the current tab (via `activeTab` + `scripting`,
+  granted by your click — no broad host access) when its content script
+  was orphaned by an install/update, with a one-click **Reload this tab**
+  fallback. Content script remains idempotent, so no duplicate UI or
+  underlines.
+- **Sweep fixes:** calls that came due while Chrome was closed surface on
+  startup (notify within 24h, then marked missed) instead of vanishing;
+  scheduled queue pruned/capped like receipts; stale/absurd bookings
+  rejected; duplicate receipt saves deduped; NANP service codes
+  (211/311/411/…) dial directly like emergency numbers; excluded-host
+  matching tolerates ports/paths/`*.`; countdown no longer says “in 0 min”;
+  webhook deliveries time out after 8s and report status in Options;
+  update check de-duplicated with a 10s timeout; notification click opens
+  the queue as a proper page; focus trap reads the shadow root correctly;
+  label contrast darkened; manifest description shortened to store limits.
+
 ## 0.3.1 — 2026-12-31
 
 - SMS receipt copy rewrite. The note for them now leads with who you are

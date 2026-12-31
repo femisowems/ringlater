@@ -10,10 +10,10 @@ JS/CSS Manifest V3 Chrome extension — no build step, no dependencies.
   their tests intact.
 - **Fail open.** If anything goes wrong, the number should dial as usual —
   never trap a caller behind a broken popup. “Just dial” stays one click away.
-- **Local first.** No accounts, analytics, tracking, or network calls by
-  default. The only network path is the user's own opt-in webhook (HTTPS;
-  HTTP only for localhost), requested as an optional permission for that one
-  origin.
+- **Local first.** No accounts, analytics, or tracking. Network calls are
+  only the daily update check (version lookup, no user data, toggleable)
+  and the user's own opt-in webhook (HTTPS; HTTP only for localhost),
+  requested as an optional permission for that one origin.
 - **Minimum permissions.** New permissions need a clear justification in the
   README permissions table.
 - **No remote code.** Everything ships in the package; no `eval`, no remotely
@@ -26,7 +26,8 @@ JS/CSS Manifest V3 Chrome extension — no build step, no dependencies.
 1. Clone the repo and load it unpacked via `chrome://extensions`
    (Developer mode → **Load unpacked**).
 2. Use `test.html` in the repo root, or any site with `tel:` links.
-   Reload already-open tabs after installing/updating.
+   Test popup / right-click revive already-open tabs; plain-text
+   underlines on an old tab need one reload.
 3. Run the smoke tests before opening a PR:
 
    ```sh

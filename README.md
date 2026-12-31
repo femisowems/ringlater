@@ -1,3 +1,5 @@
+![RingLater — tap a number, pick when it rings](assets/banner.svg)
+
 # RingLater — Chrome extension
 
 **Tap a phone number on a website, get a popup with choices — instead of your
@@ -35,16 +37,19 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.3.1.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.4.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
 5. Pin RingLater from the puzzle-piece menu if you want it in the toolbar.
 
-Works in Chrome on Mac/Windows/Linux and ChromeOS. After installing, reload
-any already-open tabs — Chrome cannot inject extensions into pages that were
-open before install, and never into browser-internal pages
-(`chrome://…`, the Web Store).
+Works in Chrome on Mac/Windows/Linux and ChromeOS. Tabs opened before
+install/update hold an orphaned script; since v0.4.0, **Test popup** and the
+right-click menu revive the current tab on demand (via the `activeTab` grant
+your click already gives), and offer a one-click **Reload this tab** if that
+fails. Browser-internal pages (`chrome://…`, the Web Store) remain off-limits
+to every extension. Plain-text underlines on an old tab still need that tab
+reloaded once.
 
 ## Try it
 
@@ -72,7 +77,10 @@ Chrome Web Store. A load-unpacked install like this one cannot replace
 itself, so updating is: click **Download update**, unzip into the *same
 permanent folder* RingLater lives in (replace the files), then open
 `chrome://extensions` and tap **Reload** on RingLater. Keep the folder in
-one permanent place so settings and receipts carry over.
+one permanent place — and don't rename it: Chrome ties an unpacked
+extension's identity (settings, receipts, scheduled calls) to that folder
+path, so a moved/renamed folder looks like a brand-new install with empty
+receipts.
 
 While this repository is private, the automatic check cannot read the
 release feed without GitHub sign-in (the API returns 404), so RingLater
@@ -95,7 +103,7 @@ cross-origin read.
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.3.1)
+## Honest limits (v0.4.0)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts,
   lets you copy them or open your messaging app with one prefilled, and can
@@ -118,9 +126,10 @@ cross-origin read.
 - **Answered vs. missed cannot be detected** from a plain `tel:` dial.
   Call-now receipts log the attempt and your note before dialling, so the
   context exists either way.
-- Reminders are Chrome notifications; if Chrome is closed at the due time,
-  the notification fires when Chrome next runs (alarms are re-registered on
-  startup).
+- Reminders are Chrome notifications. If Chrome is closed at the due time,
+  the call surfaces as due when Chrome next runs (within 24 hours it
+  notifies; older than that it is marked missed in the queue). Alarms are
+  re-registered on startup.
 - Chrome desktop/ChromeOS only for now — see below.
 
 ## Permissions, and why
@@ -131,6 +140,7 @@ cross-origin read.
 | `alarms` | Fire the 5-minute and due-time reminders. |
 | `notifications` | Show those reminders. |
 | `contextMenus` | “RingLater this number” on selected text/links. |
+| `scripting` + `activeTab` | Revive the current tab on demand (Test popup / right-click) when it was opened before install/update and its script is orphaned. `activeTab` is granted by your click and covers only that tab, only then — no standing access to all tabs. |
 | Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It listens for clicks on `tel:` links and scans visible page text locally for phone-number shapes to underline (plain-text detection, toggle in Options). Nothing it reads leaves your machine. Excluded sites and the on/off toggle are in Options. |
 | Optional host access (one origin) | Only requested if you set a webhook, and only for that webhook's origin, so receipts can be POSTed to it. |
 | Update check (no permission) | Daily/manual version lookup against GitHub Releases; the API's CORS headers allow it without host access. No user data sent. |
@@ -161,6 +171,7 @@ Vanilla JS/CSS, Manifest V3, no build step.
 - `background.js` — service worker: storage, alarms, notifications, menu, webhook
 - `popup.html` / `popup.js` — toolbar popup (queue + receipts)
 - `options.html` / `options.js` — settings
+- `assets/` — Compact Modern logo (`logo.svg`) and README banner
 - `test.html` — manual test page with sample numbers
 - `tests/smoke.test.js` — Node smoke tests for the shared logic
   (`node tests/smoke.test.js`)

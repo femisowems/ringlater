@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="128" viewBox="0 0 560 128" role="img" aria-label="RingLater — tap a number, pick when it rings">
+  <g transform="translate(8,8) scale(1.75)">
+    <rect width="64" height="64" rx="15" fill="#0f766e"/>
+    <path d="M45 17 A20 20 0 1 0 52 32" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M32 20.5 V32 L40.5 37.5" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="52" cy="32" r="4.4" fill="#f59e0b"/>
+  </g>
+  <text x="148" y="72" font-family="-apple-system,'Segoe UI',sans-serif" font-size="54" font-weight="700" letter-spacing="-1" fill="#0b2226">Ring<tspan fill="#0f766e">Later</tspan></text>
+  <text x="150" y="102" font-family="-apple-system,'Segoe UI',sans-serif" font-size="19" fill="#5b6f6a">Tap a number. Pick when it rings.</text>
+</svg>

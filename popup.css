@@ -7,12 +7,13 @@ body.page{width:auto;max-width:640px;margin:0 auto;padding:28px 20px 40px}
 header{display:flex;align-items:center;gap:11px;padding:15px 16px 12px;border-bottom:1px solid var(--line)}
 header img{flex:none;width:40px;height:40px}
 body.page header{border:0;padding:0 0 18px}
-h1{font-size:19px;margin:0;letter-spacing:-.01em}
+h1{font-size:19px;margin:0;letter-spacing:-.01em;color:#0b2226}
+h1 .later{color:var(--teal)}
 header p{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
 .grow{flex:1 1 auto;min-width:0}
 main{padding:6px 16px 4px;max-height:460px;overflow:auto}
 body.page main{max-height:none;overflow:visible;padding:0}
-h2{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#7a8d87;margin:14px 0 8px}
+h2{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#5b6f6a;margin:14px 0 8px}
 .empty{font-size:13.5px;line-height:1.5;color:var(--muted);background:#f8fbfa;border:1px dashed var(--line);border-radius:12px;padding:12px}
 .card{border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
 .card .top{display:flex;align-items:baseline;gap:8px}
