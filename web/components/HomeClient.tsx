@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { VERSION } from "../lib/version";
 
 const fmt = (d: Date) =>
   d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -108,7 +109,7 @@ export function Demo() {
 
         {panel && (
           <div className="sidepanel-demo" aria-label="RingLater side panel demo">
-            <p className="demo-popup-head"><b>RingLater side panel</b><span>v0.9.0</span></p>
+            <p className="demo-popup-head"><b>RingLater side panel</b><span>{VERSION}</span></p>
             <p className="small muted">The number landed here — quick-schedule without a modal popup.</p>
             <label>Quick schedule<input readOnly value="(403) 555-0148" /></label>
             <div className="demo-choices">
@@ -215,8 +216,8 @@ export function ReceiptsDemo(){
 }
 export function UpdateChecker(){
  const [msg,setMsg]=useState("Last checked — not yet this visit.");const [busy,setBusy]=useState(false);
- return <div className="update-demo"><p><b>RingLater v0.9.0</b><br/><span className="muted small" aria-live="polite">{msg}</span></p>
- <button type="button" disabled={busy} onClick={()=>{setBusy(true);setMsg("Checking…");setTimeout(()=>{setBusy(false);setMsg("Up to date. Last checked just now · v0.9.0 is the latest GitHub release.");},700);}}>Check for updates</button></div>;
+ return <div className="update-demo"><p><b>RingLater {VERSION}</b><br/><span className="muted small" aria-live="polite">{msg}</span></p>
+ <button type="button" disabled={busy} onClick={()=>{setBusy(true);setMsg("Checking…");setTimeout(()=>{setBusy(false);setMsg("Up to date. Last checked just now · " + VERSION + " is the latest GitHub release.");},700);}}>Check for updates</button></div>;
 }
 export function ManageCards(){
  const [cust,setCust]=useState("");const [biz,setBiz]=useState("Confirm");const [copied,setCopied]=useState("");

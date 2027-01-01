@@ -10,6 +10,7 @@ export default async function BusinessPage(ctx: { params: Promise<{ id: string }
     <h1>Business dashboard</h1><p>{businessConfigured()
       ? "This dashboard link is invalid or expired. Ask RingLater for a fresh link."
       : "Business dashboard is not set up yet: set BUSINESS_TOKEN_SECRET on the server, then mint a dashboard link. Embed receipts still work."}</p>
+    <div className="state-links"><a className="btn primary" href="/">Go to RingLater home</a><a className="btn" href="/#embed">For businesses</a><a className="btn" href="/#faq">FAQ</a></div>
     </div></section></main>);
   let rows: Awaited<ReturnType<ReturnType<typeof getStore>["listByHost"]>> = [];
   let storeError = "";

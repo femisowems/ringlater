@@ -258,3 +258,17 @@ body{overflow-x:hidden}
 .wp-grid{grid-template-columns:1fr}
 @media(min-width:860px){.wp-grid{grid-template-columns:1fr 1.2fr}.manage-cards{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.home-nav a{display:none}.home-nav .pill{display:none}}
+
+/* Branded 404 (mobile-first) */
+.notfound{padding-bottom:56px}
+.notfound-card{max-width:680px;margin:36px auto 0;text-align:left;padding:28px 22px}
+.notfound-ring{width:84px;height:84px;border-radius:50%;background:var(--soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin:6px 0 18px}
+.notfound-ring .logo{width:52px;height:52px}
+.notfound-card h1{font-size:clamp(32px,9vw,46px);line-height:1.08;margin:0 0 14px}
+.notfound-cta{margin:20px 0 6px}
+.notfound-links{display:flex;flex-wrap:wrap;gap:6px 4px;margin:14px 0 18px}
+.notfound-links a{min-height:48px;display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none;font-size:15px}
+.notfound-links a:hover{border-color:var(--teal);color:var(--teal-dark)}
+@media(min-width:760px){.notfound-card{margin-top:64px;padding:40px}.notfound-cta{display:flex}.notfound-cta .btn{width:auto}}
+.state-links{display:grid;gap:8px;margin-top:14px}
+.state-links .btn{min-height:52px}

@@ -165,6 +165,7 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
           The manage link may have been copied incompletely. Ask the other side
           to send the full link again.
         </p>
+        <div className="state-links"><a className="btn primary" href="/">Go to RingLater home</a><a className="btn" href="/#faq">FAQ</a></div>
       </section>,
     );
   }
@@ -176,6 +177,7 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
           Manage links stop working 7 days after the scheduled time. Ask the
           other side to schedule a fresh call.
         </p>
+        <div className="state-links"><a className="btn primary" href="/">Go to RingLater home</a><a className="btn" href="/#install">Download RingLater</a></div>
       </section>,
     );
   }

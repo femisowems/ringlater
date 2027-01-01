@@ -1,6 +1,6 @@
 import { Demo, ThemeToggle, CopySnippet, ReceiptsDemo, UpdateChecker, ManageCards, WordPressMock } from "../components/HomeClient";
 
-const RELEASE = "https://github.com/femisowems/ringlater/releases/tag/v0.9.0";
+import { VERSION, RELEASE_URL as RELEASE, WORDPRESS_RELEASE_URL } from "../lib/version";
 const REPO = "https://github.com/femisowems/ringlater";
 const SNIPPET = `<script src="https://ringlater.starterdev.com/embed.js"
   data-business="your-id" data-name="Your Business"
@@ -34,14 +34,14 @@ export default function LandingPage() {
           <Logo /><span>Ring<b>Later</b></span>
         </a>
         <nav className="home-nav" aria-label="Page">
-          <a href="#features">Features</a><a href="#embed">For businesses</a><a href="#wordpress">WordPress</a><a href="#how">How it works</a><a href="#faq">FAQ</a><span className="pill">v0.9.0</span><a className="btn primary nav-download" href={RELEASE}>Download</a>
+          <a href="#features">Features</a><a href="#embed">For businesses</a><a href="#wordpress">WordPress</a><a href="#how">How it works</a><a href="#faq">FAQ</a><span className="pill">{VERSION}</span><a className="btn primary nav-download" href={RELEASE}>Download</a>
           <ThemeToggle />
         </nav>
       </header>
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Chrome extension · Embed · WordPress · v0.9.0</p>
+          <p className="eyebrow">Chrome extension · Embed · WordPress · {VERSION}</p>
           <h1>Tap a number.<br />Pick when it rings.</h1>
           <p className="lede">
             RingLater replaces the instant dial with a choice — call now, in
@@ -118,6 +118,7 @@ export default function LandingPage() {
           <article className="card"><h3>Solo professionals</h3>
             <p>Every promised callback is written down — reference, time, reason, outcome — so none quietly fall through.</p></article>
           <article className="card"><h3>Homeowners</h3><p>Calling trades from a search page at 10 PM? Book the callback for 9 AM instead of forgetting by morning.</p></article>
+          <article className="card"><h3>Busy professionals</h3><p>Between meetings and can’t talk now? Pick in 15, 30, or 60 — the receipt and reminder keep the promise for you.</p></article>
           <article className="card"><h3>Front desks</h3><p>The side panel is a live callback queue: who, when, why — with outcome marking so nothing falls through.</p></article>
           <article className="card"><h3>Small businesses</h3><p>Every missed call is a job for someone else. The embed turns after-hours visitors into booked callbacks with reasons attached.</p></article>
         </div>
@@ -130,7 +131,7 @@ export default function LandingPage() {
           <pre className="term">{SNIPPET}</pre>
           <CopySnippet text={SNIPPET} />
           <p><b>WordPress?</b> Install the RingLater Embed plugin zip from the GitHub release, activate, then Settings → RingLater — business name, number, hours. No code editing.</p>
-          <a className="btn" href={RELEASE}>Download WordPress plugin</a>
+          <a className="btn" href={WORDPRESS_RELEASE_URL}>Download WordPress plugin</a>
         </div>
 
         <ManageCards />
@@ -145,22 +146,23 @@ export default function LandingPage() {
             <li>WP Admin → Plugins → Add New → Upload, choose the zip, activate.</li>
             <li>Settings → RingLater: business name, phone number, hours.</li>
             <li>Visit your site and tap your number — popup live on every page.</li></ol>
-            <a className="btn" href={RELEASE}>Download WordPress plugin</a></article>
+            <a className="btn" href={WORDPRESS_RELEASE_URL}>Download WordPress plugin</a></article>
           <article className="card"><h3>Settings → RingLater</h3><WordPressMock /></article>
         </div>
       </section>
 
       <section id="install" className="section">
-        <h2 className="section-title">Install the extension</h2>
+        <p className="eyebrow">Download</p><h2 className="section-title">Get RingLater from GitHub</h2>
+        <p className="lede small-lede">Two zips: the Chrome extension for every site you visit, and the WordPress plugin for your own site. No account, no store listing yet — direct from GitHub Releases.</p>
         <div className="card wide console">
           <ol className="install-steps">
-            <li>Download <code>ringlater-extension-v0.9.0.zip</code> from the <a href={RELEASE}>GitHub release</a>.</li>
+            <li>Download <code>ringlater-extension-{VERSION}.zip</code> from the <a href={RELEASE}>GitHub release</a>.</li>
             <li>Unzip into a permanent folder — don’t rename or move it later; receipts live with that folder (export a backup anytime).</li>
             <li>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b>, select the folder.</li>
             <li>Tap any phone number — or open the side panel and click one.</li>
           </ol>
           <p className="muted small">Updates: RingLater checks GitHub Releases and offers the download; replace the folder contents, press Reload, hard-refresh open tabs.</p>
-          <h3>What’s in v0.9.0</h3>
+          <h3>What’s in {VERSION}</h3>
           <ul className="checks">
             <li>Business embed script + WordPress plugin</li>
             <li>Automatic SMS flows (consent + STOP, setup-needed until Twilio is wired)</li>
@@ -168,8 +170,9 @@ export default function LandingPage() {
             <li>Email guided setup, reminder sync</li>
             <li>Receipts search, outcome marking, export/import</li>
             <li>Side panel routing + update checker</li>
+            <li>Roomier popup margins + branded 404 page</li>
           </ul>
-          <a className="btn primary" href={RELEASE}>Download v0.9.0</a>
+          <div className="row"><a className="btn primary" href={RELEASE}>Extension zip · {VERSION}</a><a className="btn" href={WORDPRESS_RELEASE_URL}>WordPress plugin zip</a></div>
         </div>
       </section>
 
@@ -181,7 +184,7 @@ export default function LandingPage() {
           <details><summary>What about emergencies?</summary>
             <p>911, 112, 999 and service codes like 211/311/811 are never intercepted — they dial directly, always.</p></details>
           <details><summary>Which platforms?</summary>
-            <p>Chrome first (extension + side panel, v0.9.0), plus the website embed and WordPress plugin for businesses. Mac, iOS, and Android routes are planned; the manage page already works in any phone browser.</p></details>
+            <p>Chrome first (extension + side panel, {VERSION}), plus the website embed and WordPress plugin for businesses. Mac, iOS, and Android routes are planned; the manage page already works in any phone browser.</p></details>
           <details><summary>What data is stored?</summary>
             <p>The minimum for the receipt: numbers, optional name/reason, time, outcome, and hashed link tokens. No accounts, no page URLs or titles, no public listing of numbers. Export or delete your receipts anytime.</p></details>
           <details><summary>Can it tell if the call was answered?</summary>
@@ -190,17 +193,17 @@ export default function LandingPage() {
           <details><summary>Do my website visitors need the extension?</summary><p>No, with the embed or WordPress plugin. The extension is for having RingLater on every site you visit.</p></details>
           <details><summary>What if the side panel is already open?</summary><p>Number clicks route into quick-schedule — no modal — and queue/receipts refresh live.</p></details>
           <details><summary>Can I get my data out?</summary><p>Yes: JSON export/import, searchable receipts, outcomes Answered / No answer / Booked job / Follow up.</p></details>
-          <details><summary>How do updates work?</summary><p>Update checker plus a version-stamped popup footer. Download the zip, replace the folder, Reload, hard-refresh. Current: v0.9.0.</p></details>
+          <details><summary>How do updates work?</summary><p>Update checker plus a version-stamped popup footer. Download the zip, replace the folder, Reload, hard-refresh. Current: {VERSION}.</p></details>
         </div>
       </section>
 
       <footer className="footer home-foot">
         <p>RingLater by <b>StarterDev</b> · Tap a number. Pick when it rings.</p>
-        <p><a href="#features">Features</a> · <a href="#embed">For businesses</a> · <a href="#wordpress">WordPress</a> · <a href="#faq">FAQ</a></p><p><a href={REPO}>github.com/femisowems/ringlater</a> · <a href={RELEASE}>GitHub · v0.9.0</a> · A StarterDev product · ringlater.starterdev.com</p>
+        <p><a href="#features">Features</a> · <a href="#embed">For businesses</a> · <a href="#wordpress">WordPress</a> · <a href="#faq">FAQ</a></p><p><a href={REPO}>github.com/femisowems/ringlater</a> · <a href={RELEASE}>GitHub · {VERSION}</a> · A StarterDev product · ringlater.starterdev.com</p>
       </footer>
 
       <div className="sticky-cta">
-        <a className="btn primary" href={RELEASE}>Download RingLater v0.9.0</a>
+        <a className="btn primary" href={RELEASE}>Download RingLater {VERSION}</a>
       </div>
     </main>
   );
