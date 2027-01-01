@@ -4,7 +4,7 @@
  * Description: Tap a number, pick when it rings. Adds the RingLater popup to phone-number links on your site, with a receipt both sides keep.
  * Version: 0.9.2
  * Author: StarterDev
- * Author URI: https://ringlater.starterdev.com/
+ * Author URI: https://starterdev.com/
  * Plugin URI: https://ringlater.starterdev.com/
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
