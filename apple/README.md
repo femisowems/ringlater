@@ -25,8 +25,9 @@ https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-ma
 Open the DMG, drag `RingLater.app` onto Applications, then
 **right-click → Open** the first time (unsigned/unnotarized until the
 Apple Developer account exists; if macOS still blocks it: System
-Settings → Privacy & Security → Open Anyway). The DMG also contains
-`Uninstall RingLater.command`.
+Settings → Privacy & Security → Open Anyway). The DMG (Teal Ring
+designed installer window) also contains `Uninstall.command` in the
+bottom-right pill.
 
 **App zip:** https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.zip
 

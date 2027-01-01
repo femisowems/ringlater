@@ -43,41 +43,55 @@ chmod +x "$UNINSTALL_STAGE/Uninstall RingLater.command"
 ditto -c -k --keepParent "$UNINSTALL_STAGE/Uninstall RingLater.command" \
   "$OUTPUT_DIR/RingLater-macOS-Uninstaller.zip"
 
-# Installer DMG: app + Applications shortcut + uninstaller + readme.
+# Installer DMG — Direction A \u00b7 Teal Ring: designed background art +
+# locked Finder icon positions (the drag itself is plain Finder).
 DMG_STAGE="$(mktemp -d)"
 ditto "$APP_PATH" "$DMG_STAGE/RingLater.app"
 # DMG volume icon = same Teal Ring app icon (best effort).
 cp "$RESOURCES/AppIcon.icns" "$DMG_STAGE/.VolumeIcon.icns" || true
 SetFile -a C "$DMG_STAGE" 2>/dev/null || xcrun SetFile -a C "$DMG_STAGE" 2>/dev/null || true
 ln -s /Applications "$DMG_STAGE/Applications"
-cp "$UNINSTALLER" "$DMG_STAGE/Uninstall RingLater.command"
-chmod +x "$DMG_STAGE/Uninstall RingLater.command"
-cat > "$DMG_STAGE/README.txt" <<'README'
-RingLater for macOS — StarterDev
-Tap a number. Pick when it rings.
+cp "$UNINSTALLER" "$DMG_STAGE/Uninstall.command"
+chmod +x "$DMG_STAGE/Uninstall.command"
+mkdir -p "$DMG_STAGE/.background"
+python3 "$SCRIPT_DIR/generate-dmg-background.py" "$DMG_STAGE/.background"
 
-Install
-1. Drag RingLater.app onto the Applications folder in this window.
-2. Open Applications, right-click RingLater, and choose Open.
-   This build is unsigned/unnotarized until the Apple Developer account
-   exists. If macOS still blocks it, use System Settings ->
-   Privacy & Security -> Open Anyway.
-3. RingLater lives in the menu bar (no Dock icon).
-
-Uninstall
-Double-click "Uninstall RingLater.command" in this installer, or download
-RingLater-macOS-Uninstaller.zip from the same GitHub release. It asks for
-confirmation before removing the app and its local data. Hosted receipts
-and manage links are not deleted.
-README
-
+# Build read-write, style the Finder window, then convert to compressed.
+RW_DMG="$(mktemp -d)/RingLater-rw.dmg"
+hdiutil create -volname "RingLater" -srcfolder "$DMG_STAGE" -ov \
+  -format UDRW -size 80m "$RW_DMG" >/dev/null
+MOUNT_DIR="$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" \
+  | awk -F'\t' '/\/Volumes\// {print $NF; exit}')"
+test -d "$MOUNT_DIR"
+# Positions must match generate-dmg-background.py (660x420 window).
+osascript <<APPLESCRIPT
+tell application "Finder"
+  tell disk "RingLater"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 160, 860, 580}
+    set viewOptions to the icon view options of container window
+    set arrangement of viewOptions to not arranged
+    set icon size of viewOptions to 96
+    set text size of viewOptions to 13
+    set background picture of viewOptions to file ".background:background.png"
+    set position of item "RingLater.app" to {170, 195}
+    set position of item "Applications" to {490, 195}
+    set position of item "Uninstall.command" to {578, 330}
+    update without registering applications
+    delay 1
+    close
+  end tell
+end tell
+APPLESCRIPT
+sync
+hdiutil detach "$MOUNT_DIR" >/dev/null
 rm -f "$OUTPUT_DIR/RingLater-macOS.dmg"
-hdiutil create \
-  -volname "RingLater" \
-  -srcfolder "$DMG_STAGE" \
-  -ov \
-  -format UDZO \
-  "$OUTPUT_DIR/RingLater-macOS.dmg" >/dev/null
+hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 \
+  -o "$OUTPUT_DIR/RingLater-macOS.dmg" >/dev/null
+rm -f "$RW_DMG"
 
 ls -lh \
   "$OUTPUT_DIR/RingLater-macOS.zip" \

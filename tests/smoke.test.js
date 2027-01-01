@@ -720,6 +720,14 @@ check('macOS installer DMG + uninstaller packaging', () => {
   assert(pkg.includes('RingLater-macOS.dmg') && pkg.includes('ln -s /Applications') &&
     pkg.includes('hdiutil create') && pkg.includes('RingLater-macOS-Uninstaller.zip'),
     'DMG drag-to-Applications + uninstaller zip');
+  assert(pkg.includes('generate-dmg-background.py') && pkg.includes('.background:background.png') &&
+    pkg.includes('set position of item "RingLater.app"') &&
+    pkg.includes('set position of item "Applications"') &&
+    pkg.includes('Uninstall.command'),
+    'DMG A Teal Ring designed background + locked positions + uninstall pill');
+  const bg = read('apple/tools/generate-dmg-background.py');
+  assert(bg.includes('Drag to install') && bg.includes('background@2x.png'),
+    'DMG background art: arrow label + retina asset');
   const un = read('apple/tools/uninstall-ringlater.command');
   assert(un.includes('Type UNINSTALL') && un.includes('com.starterdev.ringlater.mac') &&
     un.includes('group.com.starterdev.ringlater') && un.includes('/Applications/RingLater.app'),
