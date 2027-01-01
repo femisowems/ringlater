@@ -1,9 +1,11 @@
-![RingLater — tap a number, pick when it rings](assets/banner.svg)
+<p align="center">
+  <img src="assets/banner.svg" alt="RingLater — tap a number, pick when it rings" width="560">
+</p>
 
-# RingLater — Chrome extension
+<h1 align="center">RingLater — Chrome extension</h1>
 
-**Tap a phone number on a website, get a popup with choices — instead of your
-phone app opening straight away.**
+<p align="center"><strong>Tap a phone number on a website, get a popup with choices — instead of your
+phone app opening straight away.</strong></p>
 
 <p align="center">
   <a href="https://ringlater.starterdev.com">
