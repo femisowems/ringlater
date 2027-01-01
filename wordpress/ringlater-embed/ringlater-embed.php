@@ -2,9 +2,15 @@
 /**
  * Plugin Name: RingLater Embed
  * Description: Tap a number, pick when it rings. Adds the RingLater popup to phone-number links on your site, with a receipt both sides keep.
- * Version: 0.9.0
+ * Version: 0.9.2
  * Author: StarterDev
- * License: MIT
+ * Author URI: https://ringlater.starterdev.com/
+ * Plugin URI: https://ringlater.starterdev.com/
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Requires at least: 6.0
+ * Requires PHP: 7.4
+ * Text Domain: ringlater-embed
  */
 if (!defined('ABSPATH')) exit;
 
@@ -33,12 +39,12 @@ function ringlater_settings_page() {
     }
     echo '</table>';
     submit_button();
-    echo '</form><p>Queue dashboard: ask RingLater for your private dashboard link. Built by StarterDev.</p></div>';
+    echo '</form><p><strong>External service:</strong> the popup script is bundled with this plugin. When a visitor books a callback, the receipt details they enter are sent to the RingLater service at ringlater.starterdev.com so both sides can manage the booking. See the <a href="https://ringlater.starterdev.com/privacy">privacy policy</a> and <a href="https://ringlater.starterdev.com/terms">terms</a>.</p><p>Queue dashboard: ask RingLater for your private dashboard link. Built by StarterDev.</p></div>';
 }
 add_action('wp_enqueue_scripts', function () {
     $business = get_option('ringlater_business', '');
     if (!$business) return;
-    wp_enqueue_script('ringlater-embed', 'https://ringlater.starterdev.com/embed.js', [], '0.9.0', true);
+    wp_enqueue_script('ringlater-embed', plugin_dir_url(__FILE__) . 'assets/embed.js', [], '0.9.2', true);
     add_filter('script_loader_tag', function ($tag, $handle) use ($business) {
         if ($handle !== 'ringlater-embed') return $tag;
         $attrs = sprintf(' data-business="%s" data-name="%s" data-number="%s" data-hours="%s" defer',
@@ -46,4 +52,10 @@ add_action('wp_enqueue_scripts', function () {
             esc_attr(get_option('ringlater_number', '')), esc_attr(get_option('ringlater_hours', '')));
         return str_replace(' src=', $attrs . ' src=', $tag);
     }, 10, 2);
+});
+
+add_action('admin_init', function () {
+    if (function_exists('wp_add_privacy_policy_content')) {
+        wp_add_privacy_policy_content('RingLater Embed', 'When a visitor uses the RingLater popup to book a callback, the name, phone number, reason and chosen time they enter are sent to the RingLater service (ringlater.starterdev.com, operated by StarterDev) to create a receipt and manage link. Emergency and Just dial calls are never intercepted. See https://ringlater.starterdev.com/privacy');
+    }
 });
