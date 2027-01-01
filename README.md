@@ -188,6 +188,36 @@ menu revive the current tab on demand, with a one-click **Reload this
 tab** fallback. Browser-internal pages (`chrome://…`, the Web Store) are
 off-limits to every extension.
 
+## Install on macOS
+
+The Mac menu-bar app (queue + system `tel:` handler) installs from a
+designed **A · Teal Ring** DMG — no Xcode, no Apple Developer account:
+
+<p align="center">
+  <img src="assets/ringlater-dmg-installer.svg" alt="RingLater macOS installer (A · Teal Ring): mint Finder window with the teal ring-clock RingLater icon, a dotted Drag to install arrow pointing at the Applications folder, and a quiet Uninstall pill bottom-right" width="660">
+</p>
+
+1. Download **[RingLater-macOS.dmg](https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.dmg)**
+   (rolling build from GitHub Actions, refreshed on every `apple/**` push).
+2. Open the DMG and **drag RingLater onto Applications**.
+3. First launch: **right-click RingLater in Applications → Open**
+   (unsigned/unnotarized until the Apple Developer account exists; if
+   macOS still blocks it: System Settings → Privacy & Security →
+   Open Anyway). It lives in the menu bar — no Dock icon.
+
+Prefer a zip? **[RingLater-macOS.zip](https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.zip)**
+contains just the app. All macOS assets live on the
+[macos-app prerelease](https://github.com/femisowems/ringlater/releases/tag/macos-app).
+
+### Uninstall (macOS)
+
+Use the **Uninstall** pill in the DMG, or download
+**[RingLater-macOS-Uninstaller.zip](https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS-Uninstaller.zip)**.
+It asks you to type `UNINSTALL`, then quits RingLater and removes the
+app, login item, preferences, caches, saved state, and local queue data.
+Hosted receipts/manage links are not deleted. Details:
+[`apple/README.md`](apple/README.md).
+
 ## Updating
 
 RingLater checks GitHub Releases once a day (toggle in Options) and badges
@@ -227,7 +257,9 @@ tabs. The check sends no user data. Version history:
   older is marked missed). Alarms re-register on startup.
 - **Receipt times are your device's local time**, no timezone
   abbreviation. In another timezone, say so in the detail line.
-- **Chrome desktop/ChromeOS only for now** — see Roadmap.
+- **Chrome desktop/ChromeOS for the extension; macOS menu-bar app via
+  DMG** (unsigned local build, above). iOS companion + Safari extension
+  are scaffolded, not yet published — see Roadmap.
 
 ## Permissions, and why
 
@@ -280,11 +312,12 @@ cd web && npm ci && npx prisma generate && npm test && npm run typecheck
 - [ ] Real-business validation of the embed / WordPress plugin
 - [ ] Smart defaults per business, analytics, team/shared queue
 - [ ] Firefox / Edge ports
-- [x] Apple C · Hybrid scaffold (`apple/`): Safari WebExtension for
-  macOS + iOS reusing this extension, SwiftUI menu-bar `tel:` handler,
-  iOS companion + share extension — not yet compiled/published; needs
-  Xcode build, device test, and Apple Developer Program (see
-  [`apple/README.md`](apple/README.md))
+- [x] Apple C · Hybrid (`apple/`): Safari WebExtension for macOS + iOS
+  reusing this extension, SwiftUI menu-bar `tel:` handler, iOS companion
+  + share extension. The **macOS app compiles in GitHub Actions and
+  ships as the Teal Ring DMG + uninstaller** (above); App Store
+  publishing still needs the Apple Developer Program + device test
+  (see [`apple/README.md`](apple/README.md))
 - [ ] Android companion / dialer route
 - [ ] Voicemail-to-note
 

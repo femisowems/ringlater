@@ -19,6 +19,10 @@ Appearance picker (System/Light/Dark) in menu bar + iOS companion. Credit: Start
 GitHub Actions builds the unsigned menu-bar app on every `apple/**` push
 (`.github/workflows/macos-app.yml`) and publishes a rolling prerelease:
 
+<p align="center">
+  <img src="../assets/ringlater-dmg-installer.svg" alt="RingLater macOS installer (A · Teal Ring): mint Finder window with the teal ring-clock RingLater icon, a dotted Drag to install arrow pointing at the Applications folder, and a quiet Uninstall pill bottom-right" width="660">
+</p>
+
 **Installer (recommended):**
 https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.dmg
 
@@ -112,6 +116,7 @@ until Femi has/approves that account.**
 - **Reminders** in Safari depend on the extension's alarms/notifications
   support in that Safari build; native local notifications are the
   reliable path once a call is in the native queue.
-- **Not yet compiled.** This scaffold was written without Xcode in the
-  loop: Swift sources, plists and the Safari build script are in-repo
-  and JS-tested, but first Xcode build + device test is still ahead.
+- **macOS app compiles in CI** (GitHub Actions, unsigned DMG above);
+  iOS companion/share extension and the Safari extension still need an
+  Xcode build + device test, and App Store publishing needs the Apple
+  Developer Program.

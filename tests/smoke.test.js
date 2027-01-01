@@ -676,7 +676,7 @@ check('apple hybrid: native scaffold + honest limits', () => {
     .includes('com.apple.share-services'), 'share extension point declared');
   const docs = read('apple/README.md') + read('apple/docs/APPLE-DEVELOPER-APP-STORE.md');
   assert(docs.includes('Safari only') && docs.includes('99 USD') &&
-    docs.includes('Nothing is published') && docs.includes('Not yet compiled'),
+    docs.includes('Nothing is published') && docs.includes('compiles in CI'),
     'honest limits + account gate documented');
   assert(!docs.includes('$4.99') && !/per month/.test(docs), 'no pricing introduced');
 });
@@ -736,6 +736,16 @@ check('macOS installer DMG + uninstaller packaging', () => {
   assert(wf.includes('runs-on: macos-latest') && wf.includes('package-macos.sh') &&
     wf.includes('RingLater-macOS.dmg') && wf.includes('RingLater-macOS-Uninstaller.zip'),
     'workflow publishes DMG + uninstaller');
+  const readme = read('README.md') + read('apple/README.md');
+  assert(readme.includes('assets/ringlater-dmg-installer.svg') &&
+    readme.includes('releases/download/macos-app/RingLater-macOS.dmg') &&
+    readme.includes('releases/download/macos-app/RingLater-macOS.zip') &&
+    readme.includes('releases/download/macos-app/RingLater-macOS-Uninstaller.zip'),
+    'READMEs show DMG install screenshot + download/uninstaller links');
+  const shot = read('assets/ringlater-dmg-installer.svg');
+  assert(shot.includes('Drag to install') && shot.includes('Applications') &&
+    shot.includes('Uninstall') && shot.includes('Teal Ring'),
+    'DMG installer screenshot asset present');
 });
 
 console.log(`\n${passed} checks passed`);
