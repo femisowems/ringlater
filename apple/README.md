@@ -20,7 +20,7 @@ GitHub Actions builds the unsigned menu-bar app on every `apple/**` push
 (`.github/workflows/macos-app.yml`) and publishes a rolling prerelease:
 
 <p align="center">
-  <img src="../assets/ringlater-dmg-installer.svg" alt="RingLater macOS installer (A · Teal Ring): mint Finder window with the teal ring-clock RingLater icon, a dotted Drag to install arrow pointing at the Applications folder, and a quiet Uninstall pill bottom-right" width="660">
+  <img src="../assets/ringlater-dmg-install.gif" alt="RingLater macOS installer (A · Teal Ring): mint Finder window with the teal ring-clock RingLater icon, a dotted Drag to install arrow pointing at the Applications folder, and a quiet Uninstall pill bottom-right" width="660">
 </p>
 
 **Installer (recommended):**

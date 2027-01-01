@@ -194,7 +194,7 @@ The Mac menu-bar app (queue + system `tel:` handler) installs from a
 designed **A · Teal Ring** DMG — no Xcode, no Apple Developer account:
 
 <p align="center">
-  <img src="assets/ringlater-dmg-installer.svg" alt="RingLater macOS installer (A · Teal Ring): mint Finder window with the teal ring-clock RingLater icon, a dotted Drag to install arrow pointing at the Applications folder, and a quiet Uninstall pill bottom-right" width="660">
+  <img src="assets/ringlater-dmg-install.gif" alt="RingLater macOS installer (A · Teal Ring): mint Finder window with the teal ring-clock RingLater icon, a dotted Drag to install arrow pointing at the Applications folder, and a quiet Uninstall pill bottom-right" width="660">
 </p>
 
 1. Download **[RingLater-macOS.dmg](https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.dmg)**

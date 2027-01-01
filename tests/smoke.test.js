@@ -747,11 +747,11 @@ check('macOS installer DMG + uninstaller packaging', () => {
     wf.includes('RingLater-macOS.dmg') && wf.includes('RingLater-macOS-Uninstaller.zip'),
     'workflow publishes DMG + uninstaller');
   const readme = read('README.md') + read('apple/README.md');
-  assert(readme.includes('assets/ringlater-dmg-installer.svg') &&
+  assert(readme.includes('assets/ringlater-dmg-install.gif') &&
     readme.includes('releases/download/macos-app/RingLater-macOS.dmg') &&
     readme.includes('releases/download/macos-app/RingLater-macOS.zip') &&
     readme.includes('releases/download/macos-app/RingLater-macOS-Uninstaller.zip'),
-    'READMEs show DMG install screenshot + download/uninstaller links');
+    'READMEs show DMG install GIF + download/uninstaller links');
   const shot = read('assets/ringlater-dmg-installer.svg');
   assert(shot.includes('Drag to install') && shot.includes('Applications') &&
     shot.includes('Uninstall') && shot.includes('Teal Ring'),
