@@ -1,0 +1,49 @@
+# XcodeGen spec — `brew install xcodegen && xcodegen generate` in this folder,
+# or create the targets manually in Xcode following apple/README.md.
+# Bundle IDs are placeholders under StarterDev; register them in the
+# Apple Developer portal before signing. Safari extension target is added
+# by `xcrun safari-web-extension-packager` (see apple/README.md) — its
+# containing app is these macOS/iOS apps.
+name: RingLaterApple
+options:
+  bundleIdPrefix: com.starterdev
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "17.0"
+targets:
+  RingLaterMac:
+    type: application
+    platform: macOS
+    sources: [Shared, macOS]
+    info:
+      path: macOS/Info.plist
+    entitlements:
+      path: RingLater.entitlements
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.starterdev.ringlater.mac
+      SWIFT_VERSION: "5.9"
+  RingLater:
+    type: application
+    platform: iOS
+    sources: [Shared, iOS]
+    info:
+      path: iOS/Info.plist
+    entitlements:
+      path: RingLater.entitlements
+    dependencies:
+      - target: RingLaterShare
+        embed: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.starterdev.ringlater
+      SWIFT_VERSION: "5.9"
+  RingLaterShare:
+    type: app-extension
+    platform: iOS
+    sources: [Shared, ShareExtension]
+    info:
+      path: ShareExtension/Info.plist
+    entitlements:
+      path: RingLater.entitlements
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.starterdev.ringlater.share
+      SWIFT_VERSION: "5.9"

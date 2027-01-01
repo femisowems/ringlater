@@ -27,6 +27,10 @@ The detailed history follows the index below.
 
 ---
 
+## Unreleased — Apple C · Hybrid scaffold (2027-01-01)
+
+- Safari WebExtension build (`apple/safari-extension/`) reusing the Chrome extension verbatim with a Safari manifest transform + API shim; SwiftUI native scaffold (`apple/RingLaterApple/`): macOS menu-bar queue + `tel:` handler, iOS companion queue/paste, share extension, shared App Group queue, hosted manage-link client, local reminders. Docs for Apple Developer/App Store steps and honest limits in `apple/README.md`. Not compiled or published — Xcode build, device test, and Apple Developer Program still ahead.
+
 ## 0.9.2 — 2027-01-01
 
 - Email/SMS setup-needed indication: Options checks Resend/Twilio status on load, shows amber setup banners, and Send code/test clicks explain clearly (inline + toast) that nothing was sent when unconfigured or unreachable. Other silent no-ops (verify/preferences/test/pause, update check, import) now notify too.

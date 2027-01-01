@@ -24,3 +24,9 @@ web/.env
 web/.env*.local
 web/*.tsbuildinfo
 web/next-env.d.ts
+
+# Apple build output
+apple/safari-extension/dist/
+*.xcuserdata/
+xcuserdata/
+DerivedData/

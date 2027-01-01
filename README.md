@@ -279,9 +279,13 @@ cd web && npm ci && npx prisma generate && npm test && npm run typecheck
 - [ ] Chrome Web Store listing (unlisted first) for one-click install + auto-updates
 - [ ] Real-business validation of the embed / WordPress plugin
 - [ ] Smart defaults per business, analytics, team/shared queue
-- [ ] Firefox / Edge / Safari ports
-- [ ] Mac, then iOS & Android (Safari Web Extension / Firefox add-on /
-  dialer companion routes — scoped after Chrome proves the flow)
+- [ ] Firefox / Edge ports
+- [x] Apple C · Hybrid scaffold (`apple/`): Safari WebExtension for
+  macOS + iOS reusing this extension, SwiftUI menu-bar `tel:` handler,
+  iOS companion + share extension — not yet compiled/published; needs
+  Xcode build, device test, and Apple Developer Program (see
+  [`apple/README.md`](apple/README.md))
+- [ ] Android companion / dialer route
 - [ ] Voicemail-to-note
 
 Bugs and ideas: [open an issue](https://github.com/femisowems/ringlater/issues).

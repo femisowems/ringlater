@@ -640,4 +640,45 @@ check('v0.9.2 setup-needed indication, no silent no-ops', () => {
   assert(css.includes('.setup-banner.warn') && css.includes('.options-toast'), 'banner/toast styles');
 });
 
+check('apple hybrid: safari manifest transform + shim', () => {
+  const { execFileSync } = require('child_process');
+  const out = execFileSync(process.execPath,
+    [path.join(__dirname, '..', 'apple/safari-extension/build-safari-extension.mjs'), '--check'],
+    { encoding: 'utf8' });
+  const m = JSON.parse(out);
+  assert.strictEqual(m.manifest_version, 3);
+  assert.strictEqual(m.background.service_worker, 'safari-background.js');
+  assert.deepStrictEqual(m.content_scripts[0].js, ['safari-shim.js', 'lib.js', 'content.js']);
+  assert(!m.side_panel && !m.permissions.includes('sidePanel') && !m.permissions.includes('contextMenus'),
+    'no Chrome-only surfaces in Safari manifest');
+  assert.strictEqual(m.options_ui.page, 'options.html');
+  const shim = fs.readFileSync(path.join(__dirname, '..', 'apple/safari-extension/safari-shim.js'), 'utf8');
+  assert(shim.includes('contextMenus') && shim.includes('notifications') && shim.includes('alarms'),
+    'shim stubs missing namespaces');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'apple/safari-extension/safari-background.js'), 'utf8');
+  assert(bg.includes("importScripts('safari-shim.js', 'background.js')"), 'shim loads first');
+});
+check('apple hybrid: native scaffold + honest limits', () => {
+  const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const phone = read('apple/RingLaterApple/Shared/PhoneNumber.swift');
+  assert(phone.includes('"911"') && phone.includes('"811"') && phone.includes('isEmergency'),
+    'emergency bypass in Swift parser');
+  const mac = read('apple/RingLaterApple/macOS/RingLaterMacApp.swift');
+  assert(mac.includes('MenuBarExtra') && mac.includes('LSSetDefaultHandlerForURLScheme') &&
+    mac.includes('facetime://'), 'menu bar + tel handler + FaceTime handoff');
+  assert(read('apple/RingLaterApple/macOS/Info.plist').includes('<string>tel</string>'),
+    'CFBundleURLTypes tel declared');
+  const ios = read('apple/RingLaterApple/iOS/RingLaterIOSApp.swift');
+  assert(ios.includes('UIPasteboard') && ios.includes('Share'), 'iOS paste/share companion');
+  assert(read('apple/RingLaterApple/ShareExtension/ShareViewController.swift')
+    .includes('com.apple.share-services') === false, 'share VC present');
+  assert(read('apple/RingLaterApple/ShareExtension/Info.plist')
+    .includes('com.apple.share-services'), 'share extension point declared');
+  const docs = read('apple/README.md') + read('apple/docs/APPLE-DEVELOPER-APP-STORE.md');
+  assert(docs.includes('Safari only') && docs.includes('99 USD') &&
+    docs.includes('Nothing is published') && docs.includes('Not yet compiled'),
+    'honest limits + account gate documented');
+  assert(!docs.includes('$4.99') && !/per month/.test(docs), 'no pricing introduced');
+});
+
 console.log(`\n${passed} checks passed`);
