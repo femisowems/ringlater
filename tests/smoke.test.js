@@ -614,7 +614,7 @@ check('v0.9.0 sms consent + embed + wordpress', () => {
   assert(embed.includes('data-business') && embed.includes('isEmergency') && embed.includes('smsConsent'), 'embed config/emergency/consent');
   assert(embed.includes("type=\"checkbox\"") && !embed.includes('checked>'), 'embed consent unchecked');
   const wp = fs.readFileSync(path.join(__dirname, '..', 'wordpress/ringlater-embed/ringlater-embed.php'), 'utf8');
-  assert(wp.includes('Plugin Name: RingLater Embed') && wp.includes('ringlater.starterdev.com/embed.js'), 'wordpress plugin');
+  assert(wp.includes('Plugin Name: RingLater Embed') && wp.includes("plugin_dir_url(__FILE__) . 'assets/embed.js'") && !wp.includes('ringlater.starterdev.com/embed.js'), 'wordpress plugin: bundled embed script, no remote load');
   const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
   assert(o.includes('sms-auto') && o.includes('sms-check') && o.includes('sms-test'), 'options sms section');
 });
