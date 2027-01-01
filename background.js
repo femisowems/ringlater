@@ -5,7 +5,7 @@
 importScripts('lib.js');
 var Lib = self.RingLaterLib;
 
-var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT, toolbarAction: 'popup', email: { address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' } };
+var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT, toolbarAction: 'popup', smsAuto: false, smsConsentOwn: false, smsSendToken: '', calendarAuto: 'off', email: { address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' } };
 
 function getAll(cb) {
   chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {
@@ -111,7 +111,7 @@ function saveReceipt(receipt, sendResponse) {
             })
           }, function () {
             maybeWebhook(data.settings, receipt);
-            maybeEmail(data.settings, receipt, receipt.choice === 'now' ? 'call-now' : 'receipt');
+            maybeEmail(data.settings, receipt, receipt.choice === 'now' ? 'call-now' : 'receipt'); maybeSms(data.settings, receipt, receipt.choice === 'now' ? 'call-now' : 'receipt');
             sendResponse({ ok: true, hosted: hosted });
           });
         });
@@ -201,7 +201,7 @@ function maybeEmail(settings, receipt, type, extra, cb){
   var body={token:em.token,type:type,receipt:{ref:receipt.ref,display:receipt.display,number:receipt.number,
     when:receipt.scheduledFor?Lib.fmtWhenAt(receipt.scheduledFor):Lib.fmtWhenAt(receipt.createdAt),
     reason:receipt.reason,detail:receipt.detail,host:receipt.host,
-    manageUrl:extra&&extra.toThem?receipt.manageUrl:receipt.callerManageUrl}};
+    manageUrl:extra&&extra.toThem?receipt.manageUrl:receipt.callerManageUrl,startIso:new Date(receipt.scheduledFor||receipt.createdAt).toISOString()}};
   if(extra&&extra.toThem){body.toThem=extra.toThem;body.consent=extra.consent===true;}
   fetch(endpoint+'/api/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(res){return res.json().catch(function(){return {};}).then(function(j){
@@ -210,6 +210,34 @@ function maybeEmail(settings, receipt, type, extra, cb){
       chrome.storage.local.set({emailStatus:st}); done(st);});})
     .catch(function(){var st={ok:false,at:Date.now(),type:type,detail:'Could not reach the email endpoint.'};
       chrome.storage.local.set({emailStatus:st});done(st);});
+}
+
+
+/* --- Automatic SMS (v0.9.0): server sends via Twilio when configured.
+   Consent floor: own number needs Options consent tick; their number needs
+   the per-receipt consent tick in the popup. Honest status, never faked;
+   "Text it" remains the fallback. --- */
+function maybeSms(settings, receipt, type){
+  if(!settings||!settings.smsAuto||!settings.smsSendToken)return;
+  var endpoint=emailEndpoint(settings); if(!endpoint)return;
+  var jobs=[];
+  if(settings.smsConsentOwn&&settings.mobile)jobs.push({to:settings.mobile,consent:true,
+    receipt:{ref:receipt.ref,display:receipt.display,number:receipt.number,
+      when:Lib.fmtWhenAt(receipt.scheduledFor||receipt.createdAt),reason:receipt.reason,
+      detail:receipt.detail,host:receipt.host,manageUrl:receipt.callerManageUrl}});
+  if(receipt.smsConsentThem&&receipt.number)jobs.push({to:receipt.number,consent:true,
+    receipt:{ref:receipt.ref,display:receipt.name||receipt.mobile||'Your caller',number:receipt.mobile,
+      when:Lib.fmtWhenAt(receipt.scheduledFor||receipt.createdAt),reason:receipt.reason,
+      detail:receipt.detail,host:receipt.host,manageUrl:receipt.manageUrl}});
+  jobs.forEach(function(job){
+    fetch(endpoint+'/api/sms/send',{method:'POST',
+      headers:{'Content-Type':'application/json','x-ringlater-sms-token':settings.smsSendToken},
+      body:JSON.stringify({to:job.to,type:type,consent:true,receipt:job.receipt})})
+      .then(function(res){return res.json().catch(function(){return{};}).then(function(j){
+        chrome.storage.local.set({smsStatus:{ok:res.ok,at:Date.now(),type:type,
+          detail:j.message||(res.ok?'Text sent ('+(j.status||'queued')+').':'SMS endpoint returned HTTP '+res.status)}});});})
+      .catch(function(){chrome.storage.local.set({smsStatus:{ok:false,at:Date.now(),type:type,detail:'Could not reach the SMS endpoint.'}});});
+  });
 }
 
 /* --- Reminder sync (v0.8.0): poll hosted status for upcoming receipts.
@@ -237,8 +265,8 @@ function syncHosted(cb){
         chrome.storage.local.set({receipts:receipts,scheduled:scheduled,syncStatus:{ok:true,at:Date.now(),changed:changed}},function(){
           scheduled.forEach(function(item){clearAlarmsFor(item.id);if(item.status==='scheduled'||item.status==='confirmed')setAlarmsFor(item);});
           Object.keys(updates).forEach(function(id){var u=updates[id];
-            if(u.status==='cancelled'){clearAlarmsFor(id);maybeEmail(fresh.settings,u,'cancelled');}
-            else if(u.syncNote&&/time moved/.test(u.syncNote))maybeEmail(fresh.settings,u,'rescheduled');});
+            if(u.status==='cancelled'){clearAlarmsFor(id);maybeEmail(fresh.settings,u,'cancelled');maybeSms(fresh.settings,u,'cancelled');}
+            else if(u.syncNote&&/time moved/.test(u.syncNote)){maybeEmail(fresh.settings,u,'rescheduled');maybeSms(fresh.settings,u,'rescheduled');}});
           if(cb)cb({ok:true,changed:changed});
         });
       });
@@ -544,7 +572,7 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
       requireInteraction: kind === 'due',
       buttons: [{ title: 'Call now' }, { title: 'Snooze 10 min' }]
     });
-    if (kind === 'soon') maybeEmail(data.settings, item, 'reminder');
+    if (kind === 'soon') { maybeEmail(data.settings, item, 'reminder'); maybeSms(data.settings, item, 'reminder'); }
     if (kind === 'due') { chrome.alarms.create('rl-outcome-' + id, { when: Date.now() + 15 * 60000 });
       chrome.storage.local.set({
         scheduled: data.scheduled.map(function (s) {

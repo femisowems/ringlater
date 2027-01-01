@@ -7,6 +7,7 @@ The detailed history follows the index below.
 
 | Version | Notes | Download |
 | --- | --- | --- |
+| v0.9.0 | [Release notes](docs/releases/RELEASE-v0.9.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.9.0) |
 | v0.8.1 | [Release notes](docs/releases/RELEASE-v0.8.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.1) |
 | v0.8.0 | [Release notes](docs/releases/RELEASE-v0.8.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.0) |
 | v0.7.0 | [Release notes](docs/releases/RELEASE-v0.7.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.7.0) |
@@ -23,6 +24,26 @@ The detailed history follows the index below.
 | v0.2.0 | [Release notes](docs/releases/RELEASE-v0.2.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.2.0) |
 
 ---
+
+## 0.9.0 — 2027-01-01
+
+- **Business embed.** Hosted `embed.js` for business sites
+  (`data-business` config): tel: interception fail-open, Compact Modern
+  popup (Call now / 15 / 30 / 60 / Book, reason/details, unchecked SMS
+  consent), hosted receipts with manage links, private queue dashboard
+  `/business/<id>?t=…` with settings/hours + install snippet, homepage
+  section, and a WordPress plugin (`wordpress/ringlater-embed/`).
+- **Automatic SMS (Twilio, env-gated).** Receipt/reminder/reschedule/cancel
+  texts server-side when `TWILIO_*` + `SMS_SEND_TOKEN` are configured;
+  explicit consent enforced, STOP/START webhook + delivery status,
+  Options status/test + send-automatically toggle. Honest
+  setup-required until configured; "Text it" remains the fallback.
+  Setup incl. A2P 10DLC (US) / Canada notes in `web/README.md`.
+- **Calendar.** Google / Outlook / .ics on receipt screen, manage page,
+  and emails; stable UID per ref so reschedules update the same event;
+  token-checked `/api/calendar/[ref]` .ics endpoint; Options auto-add
+  (download .ics or open Google link, no OAuth).
+
 
 ## 0.8.1 — 2027-01-01
 

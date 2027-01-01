@@ -55,8 +55,7 @@ page URL or browsing data). If the hosted page is unreachable or not yet
 deployed, the receipt screen says so plainly and the local receipt/texts
 work exactly as before, just without a link. The web app lives in
 [`web/`](web/) (Next.js + Prisma/Neon); see `web/README.md` for deploy
-steps. Real SMS *sending* still needs an SMS provider — “Text it to
-them” carries the note and link via your messaging app.
+steps. Automatic SMS is env-gated on the hosted backend (see v0.9.0 below); until configured, “Text it to them” carries the note and link via your messaging app.
 
 **Calendar + side-panel routing (v0.8.1).** The teal calendar button opens RingLater’s own panel reliably (direct handler, scrolls into view, version stamped in the popup footer so a stale tab is obvious); tabs holding an orphaned older script are taken over on re-injection. With the side panel open, clicking a number routes there instead of a modal — quick-schedule populates with reason/detail, flashes, and takes focus; detection follows tab/page changes and receipts refresh live.
 
@@ -71,6 +70,34 @@ Voicemail / No answer + note) on any receipt. Export/import a JSON backup
 of receipts + settings from Options (secrets excluded; manage links only
 if you opt in).
 
+**Business embed, automatic SMS, calendar (v0.9.0).** Businesses can add
+RingLater to their own site with one script tag — visitors need no
+extension:
+
+```html
+<script src="https://ringlater.starterdev.com/embed.js"
+  data-business="your-id" data-name="Your Business"
+  data-number="+14035550148" defer></script>
+```
+
+Taps on tel: links open the popup (Call now / 15 / 30 / 60 / Book, reason,
+details, unchecked SMS consent); receipts land in a private business queue
+dashboard (`/business/<id>?t=…`). Fail-open: if the script fails, links dial
+normally; emergency numbers and “Just dial” always dial. WordPress plugin
+zip ships with the release (Settings → RingLater).
+
+Automatic SMS (Twilio, server-side) sends receipt/reminder/reschedule/cancel
+texts when configured — consent is explicit (Options tick for your number,
+per-receipt tick for theirs), STOP opt-outs are honoured, delivery status is
+tracked. Until the provider env is set (see `web/README.md`), Options says
+so plainly and “Text it” remains the fallback — nothing is faked as sent.
+
+Calendar: Google / Outlook / .ics buttons on the receipt screen, manage
+page, and emails, all with a stable event ID per receipt so re-adding after
+a reschedule updates the same event. Options → Calendar can auto-download
+the .ics or open the Google link on schedule (you confirm in your calendar
+app; no calendar account access).
+
 Every SMS scenario across the call lifecycle (creation, confirmation,
 reminders, reschedule/cancel, outcomes, expiry, compliance, owner alerts)
 is mapped in [docs/SMS-TEMPLATES.md](docs/SMS-TEMPLATES.md), with the MVP
@@ -82,7 +109,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.8.1.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.9.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
