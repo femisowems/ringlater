@@ -192,7 +192,8 @@ Nothing here is deployed yet. When ready:
    both manage links, confirm/reschedule/cancel, and check the timeline.
    Confirm a production request *without* `DATABASE_URL` would 503 rather
    than store in memory (fail-closed by design).
-7. **Extension wiring** (separate change, extension repo root): POST each
-   receipt to `https://ringlater.starterdev.com/api/receipts` and put the
-   returned `manageUrl` in the note-for-them text. Needs the optional host
-   permission flow already used for the webhook.
+7. **Extension wiring**: done in extension v0.5.0 — it POSTs each receipt
+   to `<endpoint>/api/receipts` (Options toggle + endpoint, default
+   `https://ringlater.starterdev.com`), puts the recipient `manageUrl` in
+   the note-for-them text and the `callerManageUrl` in the caller's proof,
+   and degrades to the local receipt when this app is unreachable.
