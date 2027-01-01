@@ -2,7 +2,7 @@
 /**
  * Plugin Name: RingLater Embed
  * Description: Tap a number, pick when it rings. Adds the RingLater popup to phone-number links on your site, with a receipt both sides keep.
- * Version: 0.9.2
+ * Version: 0.9.3
  * Author: StarterDev
  * Author URI: https://starterdev.com/
  * Plugin URI: https://ringlater.starterdev.com/
@@ -25,26 +25,36 @@ add_action('admin_init', function () {
 });
 function ringlater_settings_page() {
     if (!current_user_can('manage_options')) return;
+    $business = get_option('ringlater_business', '');
+    $ready = $business && get_option('ringlater_number', '');
     echo '<div class="wrap"><h1>RingLater Embed</h1>';
-    echo '<p>Visitors tapping your phone number get Call now / 15 / 30 / 60 / Book, with a receipt both sides keep. Just dial and emergency numbers always dial directly.</p>';
+    echo '<p style="font-size:15px;max-width:720px"><strong>Tap a number. Pick when it rings.</strong> Visitors tapping your phone number get Call now / in 15 / 30 / 60 minutes / Book a time, with an optional reason and a receipt both sides keep. Just dial is always there, and emergency numbers always dial directly.</p>';
+    if ($ready) {
+        echo '<div class="notice notice-success inline"><p><strong>RingLater is live on your site.</strong> Tap your phone number on any page to see the popup. If anything fails to load, your links keep working as normal.</p></div>';
+    } else {
+        echo '<div class="notice notice-warning inline"><p><strong>Almost there:</strong> add your business ID and phone number below, save, and the popup appears sitewide. No code, no shortcodes, no theme edits.</p></div>';
+    }
     echo '<form method="post" action="options.php">';
     settings_fields('ringlater');
-    echo '<table class="form-table">';
-    foreach ([['ringlater_business','Business ID (slug)','e.g. northpeak-plumbing'],
-              ['ringlater_name','Business name','e.g. NorthPeak Plumbing'],
-              ['ringlater_number','Phone number','e.g. +14035550148'],
-              ['ringlater_hours','Hours (optional)','e.g. Mon-Sat 8-6']] as $f) {
-        printf('<tr><th><label for="%1$s">%2$s</label></th><td><input id="%1$s" name="%1$s" value="%3$s" placeholder="%4$s" class="regular-text"></td></tr>',
-            esc_attr($f[0]), esc_html($f[1]), esc_attr(get_option($f[0], '')), esc_attr($f[2]));
+    echo '<table class="form-table" role="presentation">';
+    foreach ([['ringlater_business','Business ID (slug)','e.g. northpeak-plumbing','A short lowercase ID for your queue and receipts.'],
+              ['ringlater_name','Business name','e.g. NorthPeak Plumbing & Heating','Shown at the top of the popup and on receipts.'],
+              ['ringlater_number','Phone number','e.g. +14035550148','The number visitors call. Use international format if you can.'],
+              ['ringlater_hours','Hours (optional)','e.g. Mon-Sat 8 AM-6 PM','Shown in the popup so visitors know when you are open.']] as $f) {
+        printf('<tr><th><label for="%1$s">%2$s</label></th><td><input id="%1$s" name="%1$s" value="%3$s" placeholder="%4$s" class="regular-text"><p class="description">%5$s</p></td></tr>',
+            esc_attr($f[0]), esc_html($f[1]), esc_attr(get_option($f[0], '')), esc_attr($f[2]), esc_html($f[3]));
     }
     echo '</table>';
-    submit_button();
-    echo '</form><p><strong>External service:</strong> the popup script is bundled with this plugin. When a visitor books a callback, the receipt details they enter are sent to the RingLater service at ringlater.starterdev.com so both sides can manage the booking. See the <a href="https://ringlater.starterdev.com/privacy">privacy policy</a> and <a href="https://ringlater.starterdev.com/terms">terms</a>.</p><p>Queue dashboard: ask RingLater for your private dashboard link. Built by StarterDev.</p></div>';
+    submit_button('Save RingLater settings');
+    echo '</form>';
+    echo '<h2>How it works</h2><ol style="max-width:720px"><li>A visitor taps your number and picks when it should ring, with an optional reason.</li><li>Both sides keep a receipt with a private manage link to confirm, reschedule, cancel, or edit — no account needed.</li><li>Calendar buttons (Google, Outlook, .ics) put the call in a calendar with a reminder.</li></ol>';
+    echo '<h2>External service, in plain language</h2><p style="max-width:720px">The popup script is bundled with this plugin. Only when a visitor books a callback are the details they enter sent to the RingLater service at ringlater.starterdev.com so both sides can manage the booking. Dialling sends nothing. See the <a href="https://ringlater.starterdev.com/privacy">privacy policy</a> and <a href="https://ringlater.starterdev.com/terms">terms</a>.</p>';
+    echo '<p>Queue dashboard: ask RingLater for your private dashboard link. Learn more at <a href="https://ringlater.starterdev.com/">ringlater.starterdev.com</a>. Built by StarterDev.</p></div>';
 }
 add_action('wp_enqueue_scripts', function () {
     $business = get_option('ringlater_business', '');
     if (!$business) return;
-    wp_enqueue_script('ringlater-embed', plugin_dir_url(__FILE__) . 'assets/embed.js', [], '0.9.2', true);
+    wp_enqueue_script('ringlater-embed', plugin_dir_url(__FILE__) . 'assets/embed.js', [], '0.9.3', true);
     add_filter('script_loader_tag', function ($tag, $handle) use ($business) {
         if ($handle !== 'ringlater-embed') return $tag;
         $attrs = sprintf(' data-business="%s" data-name="%s" data-number="%s" data-hours="%s" defer',
