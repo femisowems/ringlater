@@ -26,19 +26,21 @@ jobs:
       - name: Build unsigned RingLater.app
         run: |
           xcodebuild -project apple/RingLaterApple/RingLaterApple.xcodeproj -scheme RingLaterMac -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-      - name: Package zip
+      - name: Package installer DMG, app zip and uninstaller
         run: |
           APP="build/Build/Products/Release/RingLater.app"
           test -d "$APP"
-          ditto -c -k --keepParent "$APP" RingLater-macOS.zip
-          ls -lh RingLater-macOS.zip
+          bash apple/tools/package-macos.sh "$APP" .
       - uses: actions/upload-artifact@v4
         with:
           name: RingLater-macOS
-          path: RingLater-macOS.zip
-      - name: Publish rolling prerelease asset
+          path: |
+            RingLater-macOS.dmg
+            RingLater-macOS.zip
+            RingLater-macOS-Uninstaller.zip
+      - name: Publish rolling prerelease assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view macos-app >/dev/null 2>&1 || gh release create macos-app --prerelease --title "RingLater for macOS (unsigned local build)" --notes "Unsigned macOS menu-bar build. Unzip, move to Applications, right-click Open first time. A StarterDev product."
-          gh release upload macos-app RingLater-macOS.zip --clobber
+          gh release view macos-app >/dev/null 2>&1 || gh release create macos-app --prerelease --title "RingLater for macOS (unsigned local build)" --notes "Unsigned macOS build. DMG drag to Applications, right-click Open. Uninstaller removes app/local data. StarterDev."
+          gh release upload macos-app RingLater-macOS.dmg RingLater-macOS.zip RingLater-macOS-Uninstaller.zip --clobber
