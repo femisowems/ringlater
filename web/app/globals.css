@@ -272,3 +272,27 @@ body{overflow-x:hidden}
 @media(min-width:760px){.notfound-card{margin-top:64px;padding:40px}.notfound-cta{display:flex}.notfound-cta .btn{width:auto}}
 .state-links{display:grid;gap:8px;margin-top:14px}
 .state-links .btn{min-height:52px}
+
+/* Footer — mockup A two-row layout, mobile stacked */
+.home-foot{margin-top:56px;border-top:1px solid var(--line);padding:34px 2px 10px;text-align:left}
+.foot-top{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.foot-brand{font-size:24px;min-height:48px}
+.foot-brand .logo{width:42px;height:42px}
+.foot-tagline{margin:2px 0 10px;color:var(--muted);font-size:16.5px;line-height:1.5}
+.foot-nav{display:flex;flex-wrap:wrap;gap:2px 6px;margin-left:-12px}
+.foot-nav a{min-height:48px;display:inline-flex;align-items:center;padding:8px 12px;color:var(--teal-dark);text-decoration:none;font-weight:700;font-size:16px;border-radius:10px}
+.foot-nav a:hover{background:var(--soft)}
+.foot-bottom{display:flex;flex-direction:column;gap:2px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:15.5px}
+.foot-bottom p{margin:0;line-height:1.55}
+.foot-bottom b{color:var(--ink)}
+.foot-github{min-height:48px;display:inline-flex;align-items:center;margin-left:-12px;padding:8px 12px;color:var(--teal-dark);text-decoration:none;font-weight:700;border-radius:10px;width:fit-content}
+.foot-github:hover{background:var(--soft)}
+@media(min-width:860px){
+  .home-foot{padding:42px 2px 16px}
+  .foot-top{flex-direction:row;align-items:center;gap:34px}
+  .foot-tagline{margin:0;flex:1}
+  .foot-nav{margin-left:auto;flex-wrap:nowrap;gap:6px}
+  .foot-nav a{padding:8px 14px}
+  .foot-bottom{flex-direction:row;align-items:center;justify-content:space-between;gap:24px;margin-top:34px}
+  .foot-github{margin-left:-12px}
+}

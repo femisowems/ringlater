@@ -1,7 +1,6 @@
 import { Demo, ThemeToggle, CopySnippet, ReceiptsDemo, UpdateChecker, ManageCards, WordPressMock } from "../components/HomeClient";
 
 import { VERSION, RELEASE_URL as RELEASE, WORDPRESS_RELEASE_URL } from "../lib/version";
-const REPO = "https://github.com/femisowems/ringlater";
 const SNIPPET = `<script src="https://ringlater.starterdev.com/embed.js"
   data-business="your-id" data-name="Your Business"
   data-number="+14035550148" defer></script>`;
@@ -197,9 +196,23 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="footer home-foot">
-        <p>RingLater by <b>StarterDev</b> · Tap a number. Pick when it rings.</p>
-        <p><a href="#features">Features</a> · <a href="#embed">For businesses</a> · <a href="#wordpress">WordPress</a> · <a href="#faq">FAQ</a></p><p><a href={REPO}>github.com/femisowems/ringlater</a> · <a href={RELEASE}>GitHub · {VERSION}</a> · A StarterDev product · ringlater.starterdev.com</p>
+      <footer className="home-foot">
+        <div className="foot-top">
+          <a className="brand-lockup foot-brand" href="/" aria-label="RingLater home">
+            <Logo /><span>Ring<b>Later</b></span>
+          </a>
+          <p className="foot-tagline">Tap a number. Pick when it rings.</p>
+          <nav className="foot-nav" aria-label="Footer">
+            <a href="#features">Features</a>
+            <a href="#embed">For businesses</a>
+            <a href="#wordpress">WordPress</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+        </div>
+        <div className="foot-bottom">
+          <a className="foot-github" href={RELEASE}>GitHub · {VERSION}</a>
+          <p>A <b>StarterDev</b> product · ringlater.starterdev.com</p>
+        </div>
       </footer>
 
       <div className="sticky-cta">
