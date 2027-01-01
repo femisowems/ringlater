@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.9.0');
+  assert.strictEqual(manifest.version, '0.9.1');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -570,7 +570,7 @@ check('v0.8.1 calendar button: direct handler, single toggle, stale takeover', (
   assert(c.includes("aria-expanded") && c.includes('scrollIntoView'), 'aria + scroll into view');
   assert(c.includes('[hidden]{display:none!important}'), 'explicit hidden CSS');
   assert(c.includes('prior.teardown') && c.includes('data-ringlater-version'), 'stale script takeover + version stamp');
-  assert(c.includes("VERSION = '0.9.0'"), 'version const');
+  assert(c.includes("VERSION = '0.9.1'"), 'version const');
   const receipt = fs.readFileSync(path.join(__dirname, '..', 'web/components/ReceiptClient.tsx'), 'utf8');
   assert(receipt.includes('rl-calpanel') && receipt.includes('Use browser picker instead'), 'manage in-page panel');
 });
@@ -617,6 +617,15 @@ check('v0.9.0 sms consent + embed + wordpress', () => {
   assert(wp.includes('Plugin Name: RingLater Embed') && wp.includes('ringlater.starterdev.com/embed.js'), 'wordpress plugin');
   const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
   assert(o.includes('sms-auto') && o.includes('sms-check') && o.includes('sms-test'), 'options sms section');
+});
+
+
+check('v0.9.1 popup margins', () => {
+  const c = fs.readFileSync(path.join(__dirname,'..','content.js'),'utf8'); const css = fs.readFileSync(path.join(__dirname,'..','popup.css'),'utf8');
+  assert(c.includes('padding:22px 20px 18px'), 'mobile sheet padding');
+  assert(c.includes('padding:28px 30px 22px'), 'desktop sheet padding');
+  assert(c.includes('scrollbar-gutter:stable'), 'column gutter');
+  assert(css.includes('main{padding:8px 20px 6px'), 'toolbar/sidepanel padding');
 });
 
 console.log(`\n${passed} checks passed`);

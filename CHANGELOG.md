@@ -7,6 +7,7 @@ The detailed history follows the index below.
 
 | Version | Notes | Download |
 | --- | --- | --- |
+| v0.9.1 | [Release notes](docs/releases/RELEASE-v0.9.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.9.1) |
 | v0.9.0 | [Release notes](docs/releases/RELEASE-v0.9.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.9.0) |
 | v0.8.1 | [Release notes](docs/releases/RELEASE-v0.8.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.1) |
 | v0.8.0 | [Release notes](docs/releases/RELEASE-v0.8.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.0) |
@@ -24,6 +25,11 @@ The detailed history follows the index below.
 | v0.2.0 | [Release notes](docs/releases/RELEASE-v0.2.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.2.0) |
 
 ---
+
+## 0.9.1 — 2027-01-01
+
+- Popup margins: consistent 20–30px padding in tap popup (desktop + mobile), receipt, toolbar, side panel, and embed; roomier chips/fields.
+- Website mockup-A parity: side-panel routing demo, book presets/date picker, searchable receipts export/import, update checker, manage-link cards, WordPress settings mock.
 
 ## 0.9.0 — 2027-01-01
 
