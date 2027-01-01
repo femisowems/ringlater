@@ -97,11 +97,12 @@
   (reschedule/cancel) can land in your inbox with Manage + Call buttons.
   Sending runs on the hosted endpoint (Resend); if it is not configured
   yet, setup says so plainly and nothing is sent.</p>
+  <div class="setup-banner checking" id="email-setup-banner" role="alert">Checking email setup…</div>
   <div class="steps" id="email-steps">
     <div class="step" data-step="1"><span class="stepnum">1</span>
       <div class="grow"><strong>Your email</strong>
         <div class="row"><input type="email" id="email-address" placeholder="you@example.com" autocomplete="email" style="flex:1">
-        <button id="email-start" class="primary">Send code</button></div>
+        <button id="email-start" class="primary" aria-describedby="email-setup-banner email-status">Send code</button></div>
         <p class="note" id="email-state" role="status"></p></div></div>
     <div class="step" data-step="2" id="email-step-code" hidden><span class="stepnum">2</span>
       <div class="grow"><strong>Enter the 6-digit code</strong>
@@ -130,6 +131,7 @@
   tick below for your own number, and tick per-receipt in the popup for
   theirs. STOP opt-outs are honoured. If SMS is not set up on the server,
   nothing is sent and “Text it to them” remains the fallback.</p>
+  <div class="setup-banner checking" id="sms-setup-banner" role="alert">Checking SMS setup…</div>
   <label class="check"><input type="checkbox" id="sms-auto">
     <span><strong>Send texts automatically</strong><br>Only when the server reports SMS configured.</span></label>
   <label class="check"><input type="checkbox" id="sms-consent-own">
@@ -139,7 +141,7 @@
     <small>The SMS_SEND_TOKEN set on the hosted server. Stored locally only, never exported.</small></label>
   <input type="password" id="sms-token" autocomplete="off" placeholder="Paste server SMS_SEND_TOKEN">
   <div class="row" style="margin-top:10px"><button id="sms-check">Check SMS status</button>
-  <button id="sms-test">Send test text to me</button></div>
+  <button id="sms-test" aria-describedby="sms-setup-banner sms-status">Send test text to me</button></div>
   <p class="note" id="sms-status" role="status"></p>
 
   <h2 style="margin-top:28px">Calendar</h2>
@@ -200,6 +202,7 @@
   </div>
 </main>
 
+<div class="options-toast" id="options-toast" role="alert" hidden></div>
 <script src="lib.js"></script>
 <script src="options.js"></script>
 </body>

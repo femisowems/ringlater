@@ -11,7 +11,7 @@ Every choice leaves a receipt both sides keep. Even a missed call leaves a note.
 
 <p align="center">
   <a href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml"><img src="https://github.com/femisowems/ringlater/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/femisowems/ringlater/releases/tag/v0.9.1"><img src="https://img.shields.io/badge/version-v0.9.1-0f766e" alt="version v0.9.1"></a>
+  <a href="https://github.com/femisowems/ringlater/releases/tag/v0.9.2"><img src="https://img.shields.io/badge/version-v0.9.2-0f766e" alt="version v0.9.2"></a>
   <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs&logoColor=white" alt="Next.js 15">
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript strict">
@@ -28,7 +28,7 @@ Every choice leaves a receipt both sides keep. Even a missed call leaves a note.
 
 <p align="center"><em>28-second walkthrough (sample demo). Live site:
 <a href="https://ringlater.starterdev.com">ringlater.starterdev.com</a> ·
-Latest release: <a href="https://github.com/femisowems/ringlater/releases/latest">v0.9.1</a></em></p>
+Latest release: <a href="https://github.com/femisowems/ringlater/releases/latest">v0.9.2</a></em></p>
 
 RingLater is three pieces that share one idea:
 
@@ -172,14 +172,14 @@ return JSON 404s.
 
 ## Install the extension
 
-1. Download `ringlater-extension-v0.9.1.zip` from the
+1. Download `ringlater-extension-v0.9.2.zip` from the
    [latest release](https://github.com/femisowems/ringlater/releases/latest)
    and unzip it into a **permanent folder** (don't rename or move it
    later — Chrome ties receipts/settings to that path).
 2. Open `chrome://extensions`, turn on **Developer mode**.
 3. Click **Load unpacked** and choose the folder containing `manifest.json`.
 4. Pin RingLater to the toolbar, hard-refresh any open tabs, and tap a
-   phone number. The popup footer should read v0.9.1.
+   phone number. The popup footer should read v0.9.2.
 
 Works in Chrome on Mac/Windows/Linux and ChromeOS. Try it on `test.html`
 in this repo, or any site with a clickable number. Tabs opened before

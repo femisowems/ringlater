@@ -7,6 +7,7 @@ The detailed history follows the index below.
 
 | Version | Notes | Download |
 | --- | --- | --- |
+| v0.9.2 | [Release notes](docs/releases/RELEASE-v0.9.2.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.9.2) |
 | v0.9.1 | [Release notes](docs/releases/RELEASE-v0.9.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.9.1) |
 | v0.9.0 | [Release notes](docs/releases/RELEASE-v0.9.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.9.0) |
 | v0.8.1 | [Release notes](docs/releases/RELEASE-v0.8.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.1) |
@@ -25,6 +26,10 @@ The detailed history follows the index below.
 | v0.2.0 | [Release notes](docs/releases/RELEASE-v0.2.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.2.0) |
 
 ---
+
+## 0.9.2 — 2027-01-01
+
+- Email/SMS setup-needed indication: Options checks Resend/Twilio status on load, shows amber setup banners, and Send code/test clicks explain clearly (inline + toast) that nothing was sent when unconfigured or unreachable. Other silent no-ops (verify/preferences/test/pause, update check, import) now notify too.
 
 ## 0.9.1 — 2027-01-01
 

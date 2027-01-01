@@ -4,7 +4,7 @@
    opens if the user picks "Call now" (or "Just dial") inside the popup. */
 (function () {
   'use strict';
-  var VERSION = '0.9.1';
+  var VERSION = '0.9.2';
   var prior = window.__ringLaterInjected;
   if (prior && prior.version === VERSION) return;
   /* v0.8.1: a tab opened before an update can still hold an orphaned

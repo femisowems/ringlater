@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.9.1');
+  assert.strictEqual(manifest.version, '0.9.2');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -570,7 +570,7 @@ check('v0.8.1 calendar button: direct handler, single toggle, stale takeover', (
   assert(c.includes("aria-expanded") && c.includes('scrollIntoView'), 'aria + scroll into view');
   assert(c.includes('[hidden]{display:none!important}'), 'explicit hidden CSS');
   assert(c.includes('prior.teardown') && c.includes('data-ringlater-version'), 'stale script takeover + version stamp');
-  assert(c.includes("VERSION = '0.9.1'"), 'version const');
+  assert(c.includes("VERSION = '0.9.2'"), 'version const');
   const receipt = fs.readFileSync(path.join(__dirname, '..', 'web/components/ReceiptClient.tsx'), 'utf8');
   assert(receipt.includes('rl-calpanel') && receipt.includes('Use browser picker instead'), 'manage in-page panel');
 });
@@ -626,6 +626,18 @@ check('v0.9.1 popup margins', () => {
   assert(c.includes('padding:28px 30px 22px'), 'desktop sheet padding');
   assert(c.includes('scrollbar-gutter:stable'), 'column gutter');
   assert(css.includes('main{padding:8px 20px 6px'), 'toolbar/sidepanel padding');
+});
+
+check('v0.9.2 setup-needed indication, no silent no-ops', () => {
+  const o = fs.readFileSync(path.join(__dirname,'..','options.html'),'utf8');
+  const js = fs.readFileSync(path.join(__dirname,'..','options.js'),'utf8');
+  const css = fs.readFileSync(path.join(__dirname,'..','popup.css'),'utf8');
+  assert(o.includes('email-setup-banner') && o.includes('sms-setup-banner') && o.includes('options-toast'), 'banners + toast');
+  assert(js.includes("checkProvider('email')") && js.includes("checkProvider('sms')"), 'status checked on load');
+  assert(js.includes('Resend is not configured') && js.includes('Twilio is not configured'), 'plain provider copy');
+  assert(js.includes('ensureProvider') && js.includes('providerBlocked') && js.includes('nothing will be sent'), 'clicks intercepted with notice');
+  assert(!js.includes('if (!emailSettings || !emailSettings.token) return;'), 'no silent email returns');
+  assert(css.includes('.setup-banner.warn') && css.includes('.options-toast'), 'banner/toast styles');
 });
 
 console.log(`\n${passed} checks passed`);
