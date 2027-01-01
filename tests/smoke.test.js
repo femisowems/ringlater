@@ -686,8 +686,18 @@ check('apple icon + themes: asset catalog + adaptive Compact Modern', () => {
   const dir = path.join(__dirname, '..', 'apple/RingLaterApple/Assets.xcassets');
   const icon = JSON.parse(fs2.readFileSync(path.join(dir, 'AppIcon.appiconset/Contents.json'), 'utf8'));
   assert(icon.images.length >= 28, 'all icon sizes declared');
-  for (const img of icon.images)
-    assert(fs2.existsSync(path.join(dir, 'AppIcon.appiconset', img.filename)), img.filename + ' exists');
+  // Icon PNGs are binary and not in the text-only GitHub snapshot; macOS CI
+  // regenerates them (apple/tools/generate-icons.py). Assert files when
+  // present locally, otherwise assert the generator that CI runs.
+  const pngsPresent = icon.images.some(img =>
+    fs2.existsSync(path.join(dir, 'AppIcon.appiconset', img.filename)));
+  if (pngsPresent) {
+    for (const img of icon.images)
+      assert(fs2.existsSync(path.join(dir, 'AppIcon.appiconset', img.filename)), img.filename + ' exists');
+  } else {
+    assert(fs2.existsSync(path.join(__dirname, '..', 'apple/tools/generate-icons.py')),
+      'icon generator present for CI (PNGs not committed)');
+  }
   for (const c of ['AccentColor', 'RLBackground', 'RLSurface', 'RLInk', 'RLAmber']) {
     const set = JSON.parse(fs2.readFileSync(path.join(dir, c + '.colorset/Contents.json'), 'utf8'));
     assert(set.colors.some(x => x.appearances), c + ' has dark variant');
