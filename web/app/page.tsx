@@ -1,6 +1,6 @@
 import { Demo, ThemeToggle } from "../components/HomeClient";
 
-const RELEASE = "https://github.com/femisowems/ringlater/releases/tag/v0.5.0";
+const RELEASE = "https://github.com/femisowems/ringlater/releases/tag/v0.9.0";
 const REPO = "https://github.com/femisowems/ringlater";
 
 function Logo() {
@@ -25,6 +25,7 @@ export default function LandingPage() {
         <nav className="home-nav" aria-label="Page">
           <a href="#how">How it works</a>
           <a href="#install">Install</a>
+          <a href="#embed">For businesses</a>
           <a href="#faq">FAQ</a>
           <ThemeToggle />
         </nav>
@@ -32,7 +33,7 @@ export default function LandingPage() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Chrome extension · v0.5.0</p>
+          <p className="eyebrow">Chrome extension · v0.9.0</p>
           <h1>Tap a number.<br />Pick when it rings.</h1>
           <p className="lede">
             RingLater replaces the instant dial with a choice — call now, in
@@ -93,14 +94,24 @@ export default function LandingPage() {
         <h2 className="section-title">Install</h2>
         <div className="card wide console">
           <ol className="install-steps">
-            <li>Download <code>ringlater-extension-v0.5.0.zip</code> from the{" "}
+            <li>Download <code>ringlater-extension-v0.9.0.zip</code> from the{" "}
               <a href={RELEASE}>GitHub release</a>.</li>
             <li>Unzip it into a permanent folder (don’t rename or move it later — receipts live with that folder).</li>
             <li>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b>, select the folder.</li>
             <li>Tap any phone number on a website — or use “Test popup” from the toolbar icon.</li>
           </ol>
           <p className="muted small">Updates: the extension checks GitHub Releases daily and offers the download; replace the folder contents and press Reload.</p>
-          <a className="btn primary" href={RELEASE}>Download v0.5.0</a>
+          <a className="btn primary" href={RELEASE}>Download v0.9.0</a>
+        </div>
+      </section>
+
+
+      <section id="embed" className="section">
+        <h2 className="section-title">For businesses: add it to your site</h2>
+        <div className="card wide">
+          <p>No extension needed for your visitors. Paste one script tag and taps on your phone-number links open RingLater — Call now, in 15 / 30 / 60, or book — with a receipt both sides keep and a private queue dashboard for you. “Just dial” and emergency numbers always dial directly, and if the script ever fails to load your links keep working as normal.</p>
+          <pre className="term">{`<script src="https://ringlater.starterdev.com/embed.js"\n  data-business="your-id" data-name="Your Business"\n  data-number="+14035550148" defer></script>`}</pre>
+          <p className="muted small">WordPress: install the RingLater Embed plugin zip from the GitHub release, then Settings → RingLater. Calendar buttons (Google / Outlook / .ics) ride along on every receipt and manage page.</p>
         </div>
       </section>
 
@@ -108,11 +119,11 @@ export default function LandingPage() {
         <h2 className="section-title">Honest answers</h2>
         <div className="faq">
           <details><summary>Does RingLater send the text itself?</summary>
-            <p>Not yet. “Text it to them” opens your messaging app with the note and manage link ready to send. Automatic sending needs an SMS provider and is a planned step — the receipt and links work today.</p></details>
+            <p>Automatic SMS is built in and consent-gated (unchecked box, STOP honoured), and switches on when the hosted backend has an SMS provider configured. Until then, “Text it to them” opens your messaging app with the note and manage link ready to send — nothing is faked as sent.</p></details>
           <details><summary>What about emergencies?</summary>
             <p>911, 112, 999 and service codes like 211/311/811 are never intercepted — they dial directly, always.</p></details>
           <details><summary>Which platforms?</summary>
-            <p>Chrome first (extension v0.5.0). Mac, iOS, and Android routes are planned next; the manage page already works in any phone browser.</p></details>
+            <p>Chrome first (extension v0.9.0). Mac, iOS, and Android routes are planned next; the manage page already works in any phone browser.</p></details>
           <details><summary>What data is stored?</summary>
             <p>The minimum for the receipt: numbers, optional name/reason, time, and hashed link tokens. No accounts, no page URLs or titles, no public listing of numbers.</p></details>
           <details><summary>Can it tell if the call was answered?</summary>

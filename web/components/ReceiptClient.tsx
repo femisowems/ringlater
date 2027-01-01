@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Actor, PublicReceipt, TimelineEvent } from "@/lib/types";
+import { googleCalendarUrl, outlookCalendarUrl, receiptCalendarEvent } from "@/lib/calendar";
 
 interface ReceiptPayload {
   receipt: PublicReceipt;
@@ -295,6 +296,14 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
                 Call now — {callTarget}
               </a>
             )}
+            <div className="row" aria-label="Add to calendar">
+              <a className="btn" target="_blank" rel="noopener"
+                href={googleCalendarUrl(receiptCalendarEvent(receipt))}>Google Calendar</a>
+              <a className="btn" target="_blank" rel="noopener"
+                href={outlookCalendarUrl(receiptCalendarEvent(receipt))}>Outlook</a>
+              <a className="btn" href={`/api/calendar/${receipt.ref}?t=${encodeURIComponent(token)}`}>Download .ics</a>
+            </div>
+            <p className="muted small">Same event every time — re-adding after a reschedule updates it.</p>
           </div>
         )}
       </section>

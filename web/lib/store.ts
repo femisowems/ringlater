@@ -16,6 +16,7 @@ export interface ReceiptStore {
   create(receipt: ReceiptRecord, event: Omit<TimelineEvent, "id">): Promise<void>;
   getByRef(ref: string): Promise<{ receipt: ReceiptRecord; timeline: TimelineEvent[] } | null>;
   update(receipt: ReceiptRecord, event: Omit<TimelineEvent, "id">): Promise<void>;
+  listByHost(host: string, limit?: number): Promise<ReceiptRecord[]>;
 }
 
 /* ---------------- in-memory dev store ---------------- */
@@ -50,6 +51,11 @@ const memoryStore: ReceiptStore = {
       ),
     };
   },
+  async listByHost(host, limit = 100) {
+    return [...memory.receipts.values()].filter((r) => r.host === host)
+      .sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor)).slice(0, limit)
+      .map((r) => ({ ...r }));
+  },
   async update(receipt, event) {
     memory.receipts.set(receipt.ref, { ...receipt });
     const list = memory.timeline.get(receipt.ref) ?? [];
@@ -66,6 +72,7 @@ interface PrismaLike {
   receipt: {
     create(args: unknown): Promise<unknown>;
     findUnique(args: unknown): Promise<Record<string, unknown> | null>;
+    findMany(args: unknown): Promise<Array<Record<string, unknown>>>;
     update(args: unknown): Promise<unknown>;
   };
   timelineEvent: { create(args: unknown): Promise<unknown> };
@@ -170,6 +177,11 @@ const prismaStore: ReceiptStore = {
         createdAt: t.createdAt instanceof Date ? t.createdAt.toISOString() : String(t.createdAt),
       })),
     };
+  },
+  async listByHost(host, limit = 100) {
+    const db = await prismaClient();
+    const rows = await db.receipt.findMany({ where: { host }, orderBy: { scheduledFor: "asc" }, take: limit });
+    return rows.map(fromRow);
   },
   async update(receipt, event) {
     const db = await prismaClient();

@@ -1,5 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { DomainError } from "./types";
+import { googleCalendarUrl, outlookCalendarUrl, receiptCalendarEvent } from "./calendar";
 
 /* Email receipts (v0.8.0). Stateless by design: no new DB tables, so a
    deploy never waits on a migration. Verification challenges and the
@@ -70,6 +71,7 @@ export function prefAllows(prefs: EmailPrefs, type: EmailType): boolean {
 export interface EmailReceiptFields {
   ref?: string; display?: string; number?: string; when?: string;
   reason?: string; detail?: string; manageUrl?: string; host?: string;
+  startIso?: string;
 }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const TITLES: Record<EmailType, string> = {
@@ -93,8 +95,15 @@ export function renderEmail(type: EmailType, r: EmailReceiptFields, extra: { cod
     if (type === "rescheduled") lines.push("The time above is the new time from the manage page.");
   }
   const manage = r.manageUrl && /^https:\/\//.test(r.manageUrl) ? r.manageUrl : "";
+  const calEvent = r.ref && r.startIso && !Number.isNaN(Date.parse(r.startIso))
+    ? receiptCalendarEvent({ ref: r.ref, recipientLabel: r.display, recipientNumber: r.number || "", scheduledFor: r.startIso, reason: r.reason, detail: r.detail }, manage || undefined) : null;
+  const gcal = calEvent ? googleCalendarUrl(calEvent) : "";
+  const ocal = calEvent ? outlookCalendarUrl(calEvent) : "";
+  let ics = "";
+  if (calEvent && manage) { try { const u = new URL(manage); ics = `${u.origin}/api/calendar/${r.ref}?t=${u.searchParams.get("t") || ""}`; } catch { ics = ""; } }
   const call = r.number && /^[+\d]+$/.test(r.number) ? `tel:${r.number}` : "";
-  const text = [title, "", ...lines, ...(manage ? ["", `Manage: ${manage}`] : []), "",
+  const text = [title, "", ...lines, ...(manage ? ["", `Manage: ${manage}`] : []),
+    ...(gcal ? [`Add to Google Calendar: ${gcal}`, `Add to Outlook: ${ocal}`, ...(ics ? [`Download .ics: ${ics}`] : [])] : []), "",
     "Manage email preferences (pause or remove) in RingLater Options > Email receipts.",
     "Sent by RingLater, built by StarterDev. ringlater.starterdev.com"].join("\n");
   const btn = (href: string, label: string, primary: boolean) =>
@@ -107,6 +116,7 @@ export function renderEmail(type: EmailType, r: EmailReceiptFields, extra: { cod
 <h1 style="font-size:21px;margin:0 0 12px">${esc(title)}</h1>
 ${lines.map((l) => `<p style="font-size:15px;line-height:1.55;margin:0 0 8px">${esc(l)}</p>`).join("")}
 <div style="margin-top:16px">${manage ? btn(manage, "Manage this call", true) : ""}${call ? btn(call, "Call now", !manage) : ""}</div>
+${gcal ? `<div>${btn(gcal, "Google Calendar", false)}${btn(ocal, "Outlook", false)}${ics ? btn(ics, "Download .ics", false) : ""}</div>` : ""}
 </div>
 <p style="color:#5b6f6a;font-size:12.5px;line-height:1.5;padding:14px 6px">Manage email preferences (pause or remove) in RingLater Options &gt; Email receipts.<br>Sent by RingLater, built by StarterDev · ringlater.starterdev.com</p>
 </div></body></html>`;
