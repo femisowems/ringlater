@@ -212,9 +212,9 @@ export default function LandingPage() {
         {/* Self-contained CSS badges: external badge images are blocked by
             the site CSP (img-src 'self'), so no shields.io/GitHub <img>. */}
         <div className="foot-badges" aria-label="Project badges">
-          <a className="badge" href="https://github.com/femisowems/ringlater/actions" aria-label="CI pending">
+          <a className="badge" href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml" aria-label="CI passing">
             <span className="badge-label">CI</span>
-            <span className="badge-value badge-pending">pending</span>
+            <span className="badge-value badge-passing">passing</span>
           </a>
           <span className="badge" aria-label="Chrome Manifest V3">
             <span className="badge-label">Chrome</span>

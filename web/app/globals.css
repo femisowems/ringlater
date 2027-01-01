@@ -301,7 +301,7 @@ body{overflow-x:hidden}
 a.badge:hover{filter:brightness(1.08)}
 .badge-label{display:inline-flex;align-items:center;padding:8px 4px 8px 11px;background:#3f4a47;color:#fff}
 .badge-value{display:inline-flex;align-items:center;padding:8px 11px 8px 4px;color:#fff}
-.badge-pending{background:#8a6d1a}
+.badge-passing{background:#2da44e}
 .badge-chrome{background:#2f6fd0}
 .badge-mit{background:#2f7fc4}
 .badge-beta{background:#0f766e}

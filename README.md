@@ -7,11 +7,8 @@
 <p align="center"><strong>Tap a phone number on a website, get a popup with choices — instead of your
 phone app opening straight away.</strong></p>
 
-<!-- CI badge is static "pending" until .github/workflows/ci.yml is pushed
-     (GitHub App needs Workflows write permission); then swap for the live
-     actions/workflows/ci.yml/badge.svg badge. -->
 <p align="center">
-  <a href="https://github.com/femisowems/ringlater/actions"><img src="https://img.shields.io/badge/CI-pending-8a6d1a" alt="CI pending"></a>
+  <a href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml"><img src="https://github.com/femisowems/ringlater/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/femisowems/ringlater/releases/tag/v0.9.1"><img src="https://img.shields.io/badge/version-v0.9.1-0f766e" alt="version v0.9.1"></a>
   <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs&logoColor=white" alt="Next.js 15">
