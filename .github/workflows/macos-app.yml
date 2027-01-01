@@ -1,0 +1,44 @@
+name: macOS App
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["apple/**", ".github/workflows/macos-app.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: macos-app
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen + Pillow
+        run: |
+          brew install xcodegen
+          python3 -m pip install --quiet --break-system-packages pillow
+      - name: Generate app icons
+        run: python3 apple/tools/generate-icons.py
+      - name: Generate Xcode project
+        working-directory: apple/RingLaterApple
+        run: xcodegen generate
+      - name: Build unsigned RingLater.app
+        run: |
+          xcodebuild -project apple/RingLaterApple/RingLaterApple.xcodeproj -scheme RingLaterMac -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package zip
+        run: |
+          APP="build/Build/Products/Release/RingLater.app"
+          test -d "$APP"
+          ditto -c -k --keepParent "$APP" RingLater-macOS.zip
+          ls -lh RingLater-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RingLater-macOS
+          path: RingLater-macOS.zip
+      - name: Publish rolling prerelease asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view macos-app >/dev/null 2>&1 || gh release create macos-app --prerelease --title "RingLater for macOS (unsigned local build)" --notes "Unsigned macOS menu-bar build. Unzip, move to Applications, right-click Open first time. A StarterDev product."
+          gh release upload macos-app RingLater-macOS.zip --clobber
