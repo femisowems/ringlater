@@ -1,5 +1,29 @@
 # Changelog
 
+Release notes for each version live in [`docs/releases/`](docs/releases/);
+downloadable zips are on
+[GitHub Releases](https://github.com/femisowems/ringlater/releases).
+The detailed history follows the index below.
+
+| Version | Notes | Download |
+| --- | --- | --- |
+| v0.8.1 | [Release notes](docs/releases/RELEASE-v0.8.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.1) |
+| v0.8.0 | [Release notes](docs/releases/RELEASE-v0.8.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.8.0) |
+| v0.7.0 | [Release notes](docs/releases/RELEASE-v0.7.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.7.0) |
+| v0.6.1 | [Release notes](docs/releases/RELEASE-v0.6.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.6.1) |
+| v0.6.0 | [Release notes](docs/releases/RELEASE-v0.6.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.6.0) |
+| v0.5.0 | [Release notes](docs/releases/RELEASE-v0.5.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.5.0) |
+| v0.4.3 | [Release notes](docs/releases/RELEASE-v0.4.3.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.4.3) |
+| v0.4.2 | [Release notes](docs/releases/RELEASE-v0.4.2.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.4.2) |
+| v0.4.1 | [Release notes](docs/releases/RELEASE-v0.4.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.4.1) |
+| v0.4.0 | [Release notes](docs/releases/RELEASE-v0.4.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.4.0) |
+| v0.3.1 | [Release notes](docs/releases/RELEASE-v0.3.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.3.1) |
+| v0.3.0 | [Release notes](docs/releases/RELEASE-v0.3.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.3.0) |
+| v0.2.1 | [Release notes](docs/releases/RELEASE-v0.2.1.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.2.1) |
+| v0.2.0 | [Release notes](docs/releases/RELEASE-v0.2.0.md) | [GitHub release](https://github.com/femisowems/ringlater/releases/tag/v0.2.0) |
+
+---
+
 ## 0.8.1 — 2027-01-01
 
 - **Calendar button, double-checked.** Owner screenshot showed the

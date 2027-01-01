@@ -45,6 +45,12 @@ JS/CSS Manifest V3 Chrome extension — no build step, no dependencies.
 - AI-assisted commits include the co-author trailer:
   `Co-authored-by: Copilot <copilot@github.com>`
 
+## Releases
+
+- Per-release notes go in `docs/releases/RELEASE-vX.Y.Z.md` (never the
+  repo root), linked from the index at the top of `CHANGELOG.md`, with
+  the zip attached to the matching GitHub Release.
+
 ## Reporting bugs
 
 Open an issue with your Chrome version, OS, the site (or a minimal page) where

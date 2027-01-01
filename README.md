@@ -145,7 +145,8 @@ asset itself (falling back to the
 If a check ever fails, RingLater says so plainly and Download still opens
 the GitHub release. The check sends no user data and needs no extra
 permission: GitHub's API allows the cross-origin read. Bugs and ideas:
-[open an issue](https://github.com/femisowems/ringlater/issues).
+[open an issue](https://github.com/femisowems/ringlater/issues). Version history: [CHANGELOG.md](CHANGELOG.md) (per-release notes in
+[`docs/releases/`](docs/releases/)).
 
 ## Privacy
 
