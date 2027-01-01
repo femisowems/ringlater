@@ -557,7 +557,7 @@
     opts=opts||{};var s=Object.assign({},settings||{});
     /* Never export secrets: email verification token + webhook URL stay home. */
     var email=s.email?{address:s.email.address||'',verified:!!s.email.verified,paused:!!s.email.paused,prefs:s.email.prefs||{}}:undefined;
-    delete s.webhookUrl; if(email)s.email=email; else delete s.email;
+    delete s.webhookUrl; delete s.smsSendToken; if(email)s.email=email; else delete s.email;
     return {app:'RingLater',kind:'ringlater-export',version:1,exportedAt:new Date().toISOString(),
       includesManageLinks:!!opts.includeLinks,
       warning:opts.includeLinks?'Contains private manage links — anyone with this file can confirm/reschedule/cancel these calls. Keep it private.':'Manage links and secrets excluded.',
@@ -569,7 +569,7 @@
     if(data.receipts.length>500)return {ok:false,error:'Export has too many receipts (max 500).'};
     var receipts=data.receipts.filter(function(r){return r&&typeof r==='object'&&/^RL-[A-Z0-9]{4}$/.test(r.ref||'')&&r.number&&['now','15','30','60','book'].indexOf(r.choice)!==-1;});
     var settings=(data.settings&&typeof data.settings==='object')?data.settings:{};
-    delete settings.webhookUrl; if(settings.email)delete settings.email.token;
+    delete settings.webhookUrl; delete settings.smsSendToken; if(settings.email)delete settings.email.token;
     return {ok:true,data:{settings:settings,receipts:receipts},skipped:data.receipts.length-receipts.length};
   }
   function mergeReceipts(existing,imported,mode){
@@ -579,7 +579,32 @@
     return out.sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).slice(0,200);
   }
 
+
+  /* ---- v0.9.0: calendar links/.ics (stable UID per ref) ---- */
+  function icsDate(ts){var d=new Date(ts);function p(n){return String(n).padStart(2,'0');}
+    return d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+'T'+p(d.getUTCHours())+p(d.getUTCMinutes())+p(d.getUTCSeconds())+'Z';}
+  function calEvent(r){var start=r.scheduledFor||r.createdAt;var who=r.label||r.display||r.number;
+    return {ref:r.ref,title:'Call '+who+' (RingLater '+r.ref+')',start:start,end:start+30*60000,
+      description:[r.reason?'Reason: '+r.reason:'',r.detail||'',r.callerManageUrl?'Manage: '+r.callerManageUrl:'','RingLater ref '+r.ref].filter(Boolean).join('\n'),
+      location:r.number,cancelled:r.status==='cancelled'};}
+  function qs(o){return Object.keys(o).map(function(k){return k+'='+encodeURIComponent(o[k]);}).join('&');}
+  function googleCalendarUrl(r){var e=calEvent(r);
+    return 'https://calendar.google.com/calendar/render?'+qs({action:'TEMPLATE',text:e.title,
+      dates:icsDate(e.start)+'/'+icsDate(e.end),details:e.description,location:e.location});}
+  function outlookCalendarUrl(r){var e=calEvent(r);
+    return 'https://outlook.live.com/calendar/0/deeplink/compose?'+qs({path:'/calendar/action/compose',rru:'addevent',
+      subject:e.title,startdt:new Date(e.start).toISOString(),enddt:new Date(e.end).toISOString(),body:e.description,location:e.location});}
+  function buildIcs(r){var e=calEvent(r);function esc(v){return String(v).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');}
+    return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RingLater//StarterDev//EN',e.cancelled?'METHOD:CANCEL':'METHOD:PUBLISH',
+    'BEGIN:VEVENT','UID:ringlater-'+e.ref+'@ringlater.starterdev.com','SEQUENCE:0','DTSTAMP:'+icsDate(Date.now()),
+    'DTSTART:'+icsDate(e.start),'DTEND:'+icsDate(e.end),'SUMMARY:'+esc(e.title),'DESCRIPTION:'+esc(e.description),
+    'LOCATION:'+esc(e.location),e.cancelled?'STATUS:CANCELLED':'STATUS:CONFIRMED','BEGIN:VALARM','TRIGGER:-PT5M',
+    'ACTION:DISPLAY','DESCRIPTION:'+esc(e.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';}
+
   global.RingLaterLib = {
+    googleCalendarUrl: googleCalendarUrl,
+    outlookCalendarUrl: outlookCalendarUrl,
+    buildIcs: buildIcs,
     EMERGENCY: EMERGENCY,
     SERVICE_CODES: SERVICE_CODES,
     REASONS: REASONS,

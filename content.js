@@ -4,7 +4,7 @@
    opens if the user picks "Call now" (or "Just dial") inside the popup. */
 (function () {
   'use strict';
-  var VERSION = '0.8.1';
+  var VERSION = '0.9.0';
   var prior = window.__ringLaterInjected;
   if (prior && prior.version === VERSION) return;
   /* v0.8.1: a tab opened before an update can still hold an orphaned
@@ -509,7 +509,7 @@
       '<details><summary>Your details for the receipt</summary><div class="row2">' +
       '<input type="text" data-field="name" placeholder="Your name" autocomplete="name" aria-label="Your name" value="' + esc(settings.name) + '">' +
       '<input type="tel" data-field="mobile" placeholder="Your mobile" autocomplete="tel" aria-label="Your mobile" value="' + esc(settings.mobile) + '">' +
-      '</div></details></div><div class="col col-right">' +
+      '</div><label class="consent"><input type="checkbox" data-field="sms-consent"><span>They agreed to receive this receipt by text (automatic SMS, if set up). Reply STOP to opt out.</span></label></details></div><div class="col col-right">' +
       '<button class="callnow" data-act="now">📞 Call now</button>' +
       '<div class="caption">Add a reason first if you want it on the receipt — or just call.</div>' +
       '<div class="label">Or ring later — no holding, no voicemail</div>' +
@@ -768,6 +768,12 @@
         if (err) { refreshWhen(); showError(err); return; }
         submit('book', when);
       }
+      else if (act === 'ics' && state.currentReceipt) {
+        var blob = new Blob([Lib.buildIcs(state.currentReceipt)], { type: 'text/calendar' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = 'ringlater-' + state.currentReceipt.ref + '.ics'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
       else if (act === 'copy') copyReceipt(btn);
       else if (act === 'copy-link') copyText(btn, btn.getAttribute('data-url') || '');
       else if (act === 'email-proof' || act === 'email-them') {
@@ -812,11 +818,25 @@
         detail: field('detail').value.trim(),
         name: field('name').value.trim(),
         mobile: field('mobile').value.trim(),
+        smsConsentThem: !!(field('sms-consent') && field('sms-consent').checked),
         status: choice === 'now' ? 'called' : 'scheduled'
       };
       state.lastReceipt = { id: receipt.id, ref: receipt.ref };
       var hostedOn = settings.hostedLinks !== false;
       showReceipt(receipt, hostedOn ? 'pending' : 'off');
+      /* Auto-add calendar (Options): download .ics or open Google link.
+         No OAuth — the user confirms in their calendar app. Once per time. */
+      var autoKey = receipt.id + ':' + (receipt.scheduledFor || receipt.createdAt);
+      if (settings.calendarAuto && settings.calendarAuto !== 'off' && state.autoCalKey !== autoKey) {
+        state.autoCalKey = autoKey;
+        if (settings.calendarAuto === 'google') window.open(Lib.googleCalendarUrl(receipt), '_blank', 'noopener');
+        else if (settings.calendarAuto === 'ics') {
+          var blob2 = new Blob([Lib.buildIcs(receipt)], { type: 'text/calendar' });
+          var a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob2);
+          a2.download = 'ringlater-' + receipt.ref + '.ics'; a2.click();
+          setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000);
+        }
+      }
       try {
         chrome.runtime.sendMessage({ type: 'RL_SAVE', receipt: receipt }, function (res) {
           if (chrome.runtime.lastError || !res || !res.hosted) {
@@ -838,6 +858,7 @@
     var receiptTextsCache = null;
     var receiptSeg = 'caller';
     function showReceipt(receipt, hostedState) {
+      state.currentReceipt = receipt;
       var texts = Lib.receiptTexts(receipt);
       receiptTextsCache = texts;
       shadow.querySelector('[data-view="main"]').hidden = true;
@@ -888,9 +909,14 @@
         '<div class="outcomechips">' + Lib.OUTCOMES.map(function (o) {
           return '<button data-outcome="' + o + '" aria-pressed="' + String(receipt.outcome === o) + '">' + o + '</button>';
         }).join('') + '</div></div>' +
+        '<div class="emailbox"><b style="font-size:13.5px">Add to calendar</b>' +
+        '<div class="actions" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="' + esc(Lib.googleCalendarUrl(receipt)) + '">Google</a>' +
+        '<a class="btn" target="_blank" rel="noopener" href="' + esc(Lib.outlookCalendarUrl(receipt)) + '">Outlook</a></div>' +
+        '<div class="actions" style="margin-top:8px"><button class="btn" data-act="ics">Download .ics</button></div>' +
+        '<div class="honest">Same event every time — re-adding after a reschedule updates it.</div></div>' +
         '<button class="done" data-act="close">Done</button>' +
         (isNow ? '' : '<button class="quiet" data-act="just-dial">Call now instead</button>') +
-        '<div class="honest">RingLater can’t send SMS itself — “Text it” opens your messaging app with the note (and manage link, when ready) prefilled.</div>';
+        '<div class="honest">Automatic SMS sends only if set up in Options with consent ticked — otherwise “Text it” opens your messaging app with the note (and manage link, when ready) prefilled.</div>';
       view.dataset.copyText = texts[receiptSeg];
       var done = view.querySelector('[data-act="close"]');
       if (done && hostedState !== 'ready' && hostedState !== 'unavailable') done.focus();
