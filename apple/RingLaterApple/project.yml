@@ -14,8 +14,9 @@ targets:
   RingLaterMac:
     type: application
     platform: macOS
-    sources: [Shared, macOS]
-    resources: [Assets.xcassets]
+    # Assets.xcassets must be under sources: XcodeGen ignores a
+    # resources: list, so actool never ran and no icon was embedded.
+    sources: [Shared, macOS, Assets.xcassets]
     info:
       path: macOS/Info.plist
     entitlements:
@@ -31,8 +32,7 @@ targets:
   RingLater:
     type: application
     platform: iOS
-    sources: [Shared, iOS]
-    resources: [Assets.xcassets]
+    sources: [Shared, iOS, Assets.xcassets]
     info:
       path: iOS/Info.plist
     entitlements:

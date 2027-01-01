@@ -696,8 +696,11 @@ check('apple icon + themes: asset catalog + adaptive Compact Modern', () => {
   assert(theme.includes('AppearanceChoice') && theme.includes('RingLaterMark') && theme.includes('#2dd4bf'),
     'theme + appearance picker + logo mark');
   const proj = fs2.readFileSync(path.join(__dirname, '..', 'apple/RingLaterApple/project.yml'), 'utf8');
-  assert(proj.includes('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon') && proj.includes('Assets.xcassets'),
-    'xcodegen wires icon/assets');
+  assert(proj.includes('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon') &&
+    proj.includes('sources: [Shared, macOS, Assets.xcassets]') &&
+    proj.includes('sources: [Shared, iOS, Assets.xcassets]') &&
+    !proj.includes('resources: [Assets.xcassets]'),
+    'xcodegen wires icon/assets under sources (resources: is ignored)');
   // Hand-written Info.plist: actool's partial plist is not merged, so the
   // icon keys must be declared or Finder shows the placeholder icon.
   const macPlist = fs2.readFileSync(
