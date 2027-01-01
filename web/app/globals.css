@@ -234,3 +234,27 @@ body{overflow-x:hidden}
   .demo-receipt .row{flex-direction:column}
   .demo-receipt .row button{min-height:52px}
 }
+
+/* Mockup-A parity additions */
+.checks{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px;line-height:1.55}
+.checks li{padding-left:28px;position:relative}
+.checks li::before{content:"✓";position:absolute;left:0;color:var(--teal);font-weight:900}
+.small-lede{font-size:16px}
+.nav-download{width:auto;min-height:44px;padding:8px 16px}
+.panel-toggle{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.panel-toggle span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.switch{width:58px;min-height:34px;border-radius:999px;padding:3px;flex:none;justify-content:flex-start}
+.switch span{width:26px;height:26px;border-radius:50%;background:var(--muted);display:block;transition:.2s}
+.switch.on{background:var(--teal);justify-content:flex-end}.switch.on span{background:#fff}
+.sidepanel-demo,.book-demo{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;background:var(--surface)}
+.sms-preview,.sms-thread{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;line-height:1.55}
+.sms-preview b,.sms-thread b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--teal-dark)}
+.receipts-demo{display:grid;gap:10px;margin-top:12px}
+.receipt-row{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.receipt-row span{color:var(--muted);font-size:14px}.receipt-row em{color:var(--teal-dark);font-style:normal;font-weight:700;font-size:13px}
+.update-demo{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.update-demo button{width:auto;min-height:52px}
+.manage-cards{margin-top:14px}
+.wp-grid{grid-template-columns:1fr}
+@media(min-width:860px){.wp-grid{grid-template-columns:1fr 1.2fr}.manage-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.home-nav a{display:none}.home-nav .pill{display:none}}
