@@ -16,6 +16,14 @@
 	<string>RingLater</string>
 	<key>CFBundleDisplayName</key>
 	<string>RingLater</string>
+	<!-- Finder/LaunchServices icon lookup. With a hand-written Info.plist
+	     Xcode does not merge actool's partial plist, so without these keys
+	     the compiled AppIcon (Assets.car / AppIcon.icns) is never found
+	     and macOS shows the generic placeholder icon. -->
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.starterdev.ringlater.mac</string>
 	<key>CFBundleShortVersionString</key>

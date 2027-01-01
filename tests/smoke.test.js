@@ -698,6 +698,17 @@ check('apple icon + themes: asset catalog + adaptive Compact Modern', () => {
   const proj = fs2.readFileSync(path.join(__dirname, '..', 'apple/RingLaterApple/project.yml'), 'utf8');
   assert(proj.includes('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon') && proj.includes('Assets.xcassets'),
     'xcodegen wires icon/assets');
+  // Hand-written Info.plist: actool's partial plist is not merged, so the
+  // icon keys must be declared or Finder shows the placeholder icon.
+  const macPlist = fs2.readFileSync(
+    path.join(__dirname, '..', 'apple/RingLaterApple/macOS/Info.plist'), 'utf8');
+  assert(macPlist.includes('<key>CFBundleIconName</key>') &&
+    macPlist.includes('<key>CFBundleIconFile</key>'),
+    'macOS Info.plist declares CFBundleIconName/CFBundleIconFile');
+  const pkg = fs2.readFileSync(
+    path.join(__dirname, '..', 'apple/tools/package-macos.sh'), 'utf8');
+  assert(pkg.includes('AppIcon.icns') && pkg.includes('CFBundleIconName'),
+    'packaging fails if the app icon is not embedded');
 });
 
 check('macOS installer DMG + uninstaller packaging', () => {

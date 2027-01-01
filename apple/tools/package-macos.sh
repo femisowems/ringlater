@@ -13,6 +13,22 @@ UNINSTALLER="$SCRIPT_DIR/uninstall-ringlater.command"
 
 test -d "$APP_PATH"
 test -f "$UNINSTALLER"
+
+# Icon gate: fail packaging instead of shipping the generic placeholder
+# icon. actool must have compiled the asset catalog into the bundle and
+# Info.plist must point Finder/LaunchServices at it.
+RESOURCES="$APP_PATH/Contents/Resources"
+if [ ! -f "$RESOURCES/Assets.car" ] || [ ! -s "$RESOURCES/AppIcon.icns" ]; then
+  echo "error: app icon not embedded (Assets.car/AppIcon.icns missing in $RESOURCES)" >&2
+  ls -la "$RESOURCES" >&2 || true
+  exit 1
+fi
+ICON_NAME="$(plutil -extract CFBundleIconName raw -o - "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
+if [ "$ICON_NAME" != "AppIcon" ]; then
+  echo "error: CFBundleIconName is '${ICON_NAME:-<missing>}', expected AppIcon" >&2
+  exit 1
+fi
+echo "icon ok: Assets.car + AppIcon.icns embedded, CFBundleIconName=AppIcon"
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 
@@ -30,6 +46,9 @@ ditto -c -k --keepParent "$UNINSTALL_STAGE/Uninstall RingLater.command" \
 # Installer DMG: app + Applications shortcut + uninstaller + readme.
 DMG_STAGE="$(mktemp -d)"
 ditto "$APP_PATH" "$DMG_STAGE/RingLater.app"
+# DMG volume icon = same Teal Ring app icon (best effort).
+cp "$RESOURCES/AppIcon.icns" "$DMG_STAGE/.VolumeIcon.icns" || true
+SetFile -a C "$DMG_STAGE" 2>/dev/null || xcrun SetFile -a C "$DMG_STAGE" 2>/dev/null || true
 ln -s /Applications "$DMG_STAGE/Applications"
 cp "$UNINSTALLER" "$DMG_STAGE/Uninstall RingLater.command"
 chmod +x "$DMG_STAGE/Uninstall RingLater.command"
