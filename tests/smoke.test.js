@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.8.1');
+  assert.strictEqual(manifest.version, '0.9.0');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -559,7 +559,7 @@ check('v0.8.0 email guided setup + consent', () => {
   const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
   assert(c.includes('email-proof') && c.includes('data-them-consent') && c.includes('only email people who agreed'), 'receipt email + consent gate');
   const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
-  assert(bg.includes("maybeEmail(data.settings, item, 'reminder')"), 'reminder email on soon alarm');
+  assert(bg.includes("maybeEmail(data.settings, item, 'reminder')") && bg.includes("maybeSms(data.settings, item, 'reminder')"), 'reminder email+sms on soon alarm');
   assert(bg.includes("'cancelled'") && bg.includes("'rescheduled'"), 'change emails on sync');
 });
 
@@ -570,7 +570,7 @@ check('v0.8.1 calendar button: direct handler, single toggle, stale takeover', (
   assert(c.includes("aria-expanded") && c.includes('scrollIntoView'), 'aria + scroll into view');
   assert(c.includes('[hidden]{display:none!important}'), 'explicit hidden CSS');
   assert(c.includes('prior.teardown') && c.includes('data-ringlater-version'), 'stale script takeover + version stamp');
-  assert(c.includes("VERSION = '0.8.1'"), 'version const');
+  assert(c.includes("VERSION = '0.9.0'"), 'version const');
   const receipt = fs.readFileSync(path.join(__dirname, '..', 'web/components/ReceiptClient.tsx'), 'utf8');
   assert(receipt.includes('rl-calpanel') && receipt.includes('Use browser picker instead'), 'manage in-page panel');
 });
@@ -590,4 +590,33 @@ check('v0.8.1 side panel routing + live refresh', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'popup.css'), 'utf8');
   assert(css.includes('@keyframes rl-flash'), 'flash animation');
 });
+
+check('v0.9.0 calendar links + ics stable UID', () => {
+  const r = { ref: 'RL-AB23', label: 'NorthPeak', display: '(403) 555-0148', number: '+14035550148',
+    scheduledFor: Date.parse('2027-02-02T19:00:00Z'), createdAt: 1, reason: 'Quote' };
+  assert(Lib.googleCalendarUrl(r).includes('calendar.google.com'));
+  assert(Lib.outlookCalendarUrl(r).includes('outlook.live.com'));
+  const ics = Lib.buildIcs(r);
+  assert(ics.includes('UID:ringlater-RL-AB23@ringlater.starterdev.com') && ics.includes('TRIGGER:-PT5M'));
+  const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(c.includes('Add to calendar') && c.includes("data-act=\"ics\"") && c.includes('calendarAuto'), 'receipt buttons + auto-add');
+  const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(o.includes('calendar-auto'), 'options auto-add toggle');
+});
+check('v0.9.0 sms consent + embed + wordpress', () => {
+  const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(c.includes('sms-consent') && c.includes('Reply STOP to opt out'), 'per-receipt consent unchecked');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes('smsConsentOwn') && bg.includes('smsConsentThem') && bg.includes('x-ringlater-sms-token'), 'consent floor + guard');
+  const exp = Lib.buildExport({ smsSendToken: 'SECRET' }, [], {});
+  assert(!JSON.stringify(exp).includes('SECRET'), 'sms token never exported');
+  const embed = fs.readFileSync(path.join(__dirname, '..', 'web/public/embed.js'), 'utf8');
+  assert(embed.includes('data-business') && embed.includes('isEmergency') && embed.includes('smsConsent'), 'embed config/emergency/consent');
+  assert(embed.includes("type=\"checkbox\"") && !embed.includes('checked>'), 'embed consent unchecked');
+  const wp = fs.readFileSync(path.join(__dirname, '..', 'wordpress/ringlater-embed/ringlater-embed.php'), 'utf8');
+  assert(wp.includes('Plugin Name: RingLater Embed') && wp.includes('ringlater.starterdev.com/embed.js'), 'wordpress plugin');
+  const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(o.includes('sms-auto') && o.includes('sms-check') && o.includes('sms-test'), 'options sms section');
+});
+
 console.log(`\n${passed} checks passed`);

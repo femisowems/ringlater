@@ -12,7 +12,11 @@
     hostedLinks: document.getElementById('hosted-links'),
     hostedEndpoint: document.getElementById('hosted-endpoint'),
     toolbarPopup: document.getElementById('toolbar-popup'),
-    toolbarSidepanel: document.getElementById('toolbar-sidepanel')
+    toolbarSidepanel: document.getElementById('toolbar-sidepanel'),
+    smsAuto: document.getElementById('sms-auto'),
+    smsConsentOwn: document.getElementById('sms-consent-own'),
+    smsToken: document.getElementById('sms-token'),
+    calendarAuto: document.getElementById('calendar-auto')
   };
   var version = chrome.runtime.getManifest().version;
   document.getElementById('version-line').textContent = 'Installed version: v' + version;
@@ -64,6 +68,10 @@
     fields.hostedEndpoint.value = s.hostedEndpoint || Lib.HOSTED_DEFAULT_ENDPOINT;
     fields.toolbarSidepanel.checked = s.toolbarAction === 'sidepanel';
     fields.toolbarPopup.checked = s.toolbarAction !== 'sidepanel';
+    fields.smsAuto.checked = s.smsAuto === true;
+    fields.smsConsentOwn.checked = s.smsConsentOwn === true;
+    fields.smsToken.value = s.smsSendToken || '';
+    fields.calendarAuto.value = s.calendarAuto || 'off';
   });
 
   document.getElementById('save').addEventListener('click', function () {
@@ -96,6 +104,10 @@
       webhookUrl: webhook,
       autoUpdateCheck: fields.autoUpdate.checked,
       toolbarAction: fields.toolbarSidepanel.checked ? 'sidepanel' : 'popup',
+      smsAuto: fields.smsAuto.checked,
+      smsConsentOwn: fields.smsConsentOwn.checked,
+      smsSendToken: fields.smsToken.value.trim(),
+      calendarAuto: fields.calendarAuto.value,
       email: emailSettings || { address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' }
     };
     function save() {
@@ -123,6 +135,31 @@
     } else {
       save();
     }
+  });
+
+
+  /* ---- SMS status/test (v0.9.0) ---- */
+  chrome.storage.local.get(['smsStatus'], function (res) {
+    if (res.smsStatus) $('sms-status').textContent = 'Last text: ' + (res.smsStatus.ok ? '✓ ' : '') + res.smsStatus.detail + ' (' + Lib.fmtWhen(res.smsStatus.at) + ')';
+  });
+  $('sms-check').addEventListener('click', function () {
+    $('sms-status').textContent = 'Checking…';
+    fetch(endpoint() + '/api/sms/status').then(function (r) { return r.json(); })
+      .then(function (j) { $('sms-status').textContent = j.message || (j.configured ? 'SMS configured ✓' : 'SMS not set up yet.'); })
+      .catch(function () { $('sms-status').textContent = 'Could not reach the hosted endpoint.'; });
+  });
+  $('sms-test').addEventListener('click', function () {
+    var mobile = fields.mobile.value.trim();
+    if (!fields.smsConsentOwn.checked) { $('sms-status').textContent = 'Tick “Text my own mobile” first — consent is required.'; return; }
+    if (!mobile) { $('sms-status').textContent = 'Add your mobile above first, then Save.'; return; }
+    if (!fields.smsToken.value.trim()) { $('sms-status').textContent = 'Paste the server SMS_SEND_TOKEN first, then Save.'; return; }
+    $('sms-status').textContent = 'Sending test…';
+    fetch(endpoint() + '/api/sms/send', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-ringlater-sms-token': fields.smsToken.value.trim() },
+      body: JSON.stringify({ to: mobile, type: 'test', consent: true, receipt: {} }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        $('sms-status').textContent = r.ok ? 'Test text sent ✓ (' + (j.status || 'queued') + ')' : (j.message || ('HTTP ' + r.status)); }); })
+      .catch(function () { $('sms-status').textContent = 'Could not reach the SMS endpoint.'; });
   });
 
   /* ---- Email guided setup (B) + export/import (v0.8.0) ---- */

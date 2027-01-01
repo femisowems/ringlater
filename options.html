@@ -122,6 +122,38 @@
   </div>
   <p class="note" id="email-status" role="status"></p>
 
+
+  <h2 style="margin-top:28px">Automatic SMS</h2>
+  <p class="note">When the hosted endpoint has an SMS provider configured
+  (Twilio), RingLater can text receipts, 5-minute reminders, and
+  reschedule/cancel changes automatically. Consent is always explicit:
+  tick below for your own number, and tick per-receipt in the popup for
+  theirs. STOP opt-outs are honoured. If SMS is not set up on the server,
+  nothing is sent and “Text it to them” remains the fallback.</p>
+  <label class="check"><input type="checkbox" id="sms-auto">
+    <span><strong>Send texts automatically</strong><br>Only when the server reports SMS configured.</span></label>
+  <label class="check"><input type="checkbox" id="sms-consent-own">
+    <span><strong>Text my own mobile</strong> (the number above)<br>
+    I agree to receive RingLater receipt/reminder texts. Reply STOP to opt out.</span></label>
+  <label class="field" for="sms-token">SMS send token
+    <small>The SMS_SEND_TOKEN set on the hosted server. Stored locally only, never exported.</small></label>
+  <input type="password" id="sms-token" autocomplete="off" placeholder="Paste server SMS_SEND_TOKEN">
+  <div class="row" style="margin-top:10px"><button id="sms-check">Check SMS status</button>
+  <button id="sms-test">Send test text to me</button></div>
+  <p class="note" id="sms-status" role="status"></p>
+
+  <h2 style="margin-top:28px">Calendar</h2>
+  <p class="note">Every receipt and manage page has Google / Outlook /
+  .ics buttons with a stable event ID, so re-adding after a reschedule
+  updates the same event. Auto-add below opens/downloads on schedule —
+  you confirm in your calendar app (no calendar account access).</p>
+  <label class="field" for="calendar-auto">Auto-add on schedule</label>
+  <select id="calendar-auto" style="min-height:44px;border-radius:11px;padding:8px 11px">
+    <option value="off">Off — buttons only</option>
+    <option value="ics">Download .ics file</option>
+    <option value="google">Open Google Calendar link</option>
+  </select>
+
   <h2 style="margin-top:28px">Export / import</h2>
   <p class="note">Back up receipts (including outcomes) and settings to a JSON
   file, or restore them after moving the extension folder. Secrets are

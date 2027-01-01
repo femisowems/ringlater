@@ -26,7 +26,7 @@ web/
                    timing-safe verify; expiry = scheduled + 7d (call-now + 7d)
     validation.ts  zod schemas (ref RL-XXXX, phone shapes, time windows)
     transitions.ts pure state machine + actor permission rules
-    sms.ts         notification previews (see "SMS hook" below)
+    sms.ts         notification previews + Twilio sending (env-gated)
     store.ts       storage abstraction (Prisma / in-memory dev / fail-closed)
     auth.ts        token -> receipt + actor (404 generic, 410 expired)
     http.ts        CORS, in-memory rate limit, error shape
@@ -118,24 +118,69 @@ Rules: confirm only from `scheduled`/`rescheduled`; reschedule → status
 expiry extends to new time + 7d; cancel from any live status; cancelled or
 expired → `409`. Every action appends a timeline event with its actor.
 
-## SMS hook (not implemented)
+## Business embed (v0.9.0)
 
-No SMS is sent by this app. `lib/sms.ts` builds the exact copy the other side
-*would* receive (`notificationPreview` in action responses, shown on the
-receipt page as "Note for the other side" with a copy button). To send for
-real later:
+`public/embed.js` is served at `/embed.js`. Business sites add:
 
-1. Pick a provider (e.g. Twilio) and add its credentials as env vars.
-2. In the actions route, after `store.update`, replace `<their link>` in the
-   preview with the other side's own manage URL — note the raw token is not
-   stored, so the sender must either mint links it can reconstruct (it
-   cannot from hashes) or store an encrypted copy of each token for sending.
-   Decide this deliberately; do not weaken hash-only storage by accident.
-3. Ship the compliance floor from `../docs/SMS-TEMPLATES.md` first: consent
-   confirmation (#31) and STOP handling (#32), with legal/carrier review.
+```html
+<script src="https://ringlater.starterdev.com/embed.js"
+  data-business="your-id" data-name="Your Business"
+  data-number="+14035550148" data-hours="Mon-Sat 8-6" defer></script>
+```
 
-Until then the extension's existing flow (copy / "Text it to them") plus the
-manage link in the note covers the recipient-manage use case.
+It intercepts tel: clicks fail-open (emergency/service numbers and
+modified clicks dial normally), shows the Compact Modern popup, and POSTs
+to `/api/embed/receipts` (open CORS for that route only, rate-limited).
+Receipts are tagged `host="business:<id>"`. The queue dashboard lives at
+`/business/<id>?t=<signed token>`; mint links with
+`POST /api/business/token` `{id,name,number,hours,timezone}` (guarded by
+`BUSINESS_ADMIN_TOKEN` header `x-ringlater-admin-token` when set; signing
+needs `BUSINESS_TOKEN_SECRET`, falling back to `EMAIL_TOKEN_SECRET` —
+without a secret the dashboard honestly reports setup-required while embed
+receipts still work). WordPress plugin: `../wordpress/ringlater-embed/`.
+
+## Automatic SMS (v0.9.0, Twilio, env-gated)
+
+`lib/sms.ts` sends via Twilio REST when configured; otherwise every send
+answers honest `503 setup-required` and nothing is faked. Consent is
+enforced (`consent:true` required; unchecked boxes in extension/embed),
+STOP/START webhooks and delivery callbacks land on `/api/sms/webhook`
+(signature-checked), and the public send endpoint additionally requires
+the `SMS_SEND_TOKEN` guard header so strangers cannot spend your balance.
+
+Setup (owner steps):
+
+1. Create a Twilio account and buy a number that can send SMS in
+   Canada/US. For US recipients, complete **A2P 10DLC** brand + campaign
+   registration in Twilio Console (required for US long-code A2P traffic;
+   unregistered traffic gets filtered/blocked). Canada: use a Canadian
+   long code or toll-free number and follow Twilio's Canada SMS guidelines;
+   toll-free numbers need toll-free verification for US sending.
+2. In Twilio, set the number's incoming-message webhook to
+   `https://ringlater.starterdev.com/api/sms/webhook` (POST) so STOP/START
+   and delivery callbacks reach RingLater.
+3. Set Vercel env on the `ringlater` project: `TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (E.164), and a random
+   `SMS_SEND_TOKEN`. Redeploy.
+4. Check `GET /api/sms/status` → `configured:true`, then in extension
+   Options → Automatic SMS paste the same `SMS_SEND_TOKEN`, tick consent,
+   Save, and send yourself a test text.
+
+Notes: opt-out/delivery state is in-memory per serverless instance today
+(Twilio itself also blocks STOPped numbers); persist it (DB table) before
+relying on it at volume. Per-message carrier/provider fees apply — check
+current Twilio pricing for CA/US before enabling. This is not legal advice;
+review CASL (Canada) / TCPA (US) consent requirements for your use.
+
+## Calendar (v0.9.0)
+
+`lib/calendar.ts` builds Google/Outlook links and `.ics` files with a
+stable `UID:ringlater-<ref>@…` (+SEQUENCE), so re-adding after a
+reschedule updates the same event; cancelled receipts emit
+`METHOD:CANCEL`. `GET /api/calendar/RL-XXXX?t=<manage token>` downloads
+the .ics (token-checked, no-store). Buttons ride on the manage page and
+in emails; the extension adds receipt buttons + optional auto-add
+(download/open link — no OAuth, user confirms in their calendar app).
 
 ## Privacy / minimal PII
 
