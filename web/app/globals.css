@@ -296,3 +296,6 @@ body{overflow-x:hidden}
   .foot-bottom{flex-direction:row;align-items:center;justify-content:space-between;gap:24px;margin-top:34px}
   .foot-github{margin-left:-12px}
 }
+.foot-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}
+.foot-badges a{display:inline-flex;min-height:32px;align-items:center}
+.foot-badges img{height:20px;width:auto;display:block}

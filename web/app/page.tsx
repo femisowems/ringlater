@@ -209,6 +209,18 @@ export default function LandingPage() {
             <a href="#faq">FAQ</a>
           </nav>
         </div>
+        <div className="foot-badges" aria-label="Project badges">
+          <a href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="https://github.com/femisowems/ringlater/actions/workflows/ci.yml/badge.svg" alt="CI" height="20" />
+          </a>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" height="20" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="https://img.shields.io/badge/License-MIT-blue" alt="License MIT" height="20" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="https://img.shields.io/badge/status-free%20while%20in%20beta-2dd4bf" alt="status free while in beta" height="20" />
+        </div>
         <div className="foot-bottom">
           <a className="foot-github" href={RELEASE}>GitHub · {VERSION}</a>
           <p>A <b>StarterDev</b> product · ringlater.starterdev.com</p>

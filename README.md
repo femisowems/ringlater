@@ -8,6 +8,17 @@
 phone app opening straight away.</strong></p>
 
 <p align="center">
+  <a href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml"><img src="https://github.com/femisowems/ringlater/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/femisowems/ringlater/releases/tag/v0.9.1"><img src="https://img.shields.io/badge/version-v0.9.1-0f766e" alt="version v0.9.1"></a>
+  <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
+  <img src="https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs&logoColor=white" alt="Next.js 15">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript strict">
+  <img src="https://img.shields.io/badge/Prisma-PostgreSQL-2D3748?logo=prisma&logoColor=white" alt="Prisma PostgreSQL">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="License MIT"></a>
+  <img src="https://img.shields.io/badge/status-free%20while%20in%20beta-2dd4bf" alt="status free while in beta">
+</p>
+
+<p align="center">
   <a href="https://ringlater.starterdev.com">
     <img src="assets/ringlater-walkthrough-horizontal.gif" alt="Animated RingLater walkthrough: tapping a phone number opens Call now, In 15, In 30, In 60, or Book choices, then a text receipt with a manage link both sides can use to confirm, reschedule, cancel, or edit" width="800">
   </a>
