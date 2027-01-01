@@ -2,10 +2,12 @@
   <img src="assets/banner.svg" alt="RingLater — tap a number, pick when it rings" width="560">
 </p>
 
-<h1 align="center">RingLater — Chrome extension</h1>
+<h1 align="center">RingLater</h1>
 
-<p align="center"><strong>Tap a phone number on a website, get a popup with choices — instead of your
-phone app opening straight away.</strong></p>
+<p align="center"><strong>Tap a number. Pick when it rings.</strong><br>
+Clicking a phone number shows a popup first — Call now, in 15 / 30 / 60 minutes,
+or book a time — instead of your phone app opening straight away.
+Every choice leaves a receipt both sides keep. Even a missed call leaves a note.</p>
 
 <p align="center">
   <a href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml"><img src="https://github.com/femisowems/ringlater/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -24,66 +26,122 @@ phone app opening straight away.</strong></p>
   </a>
 </p>
 
-<p align="center"><em>28-second walkthrough — tap a number, pick when it rings (sample demo). Click through to <a href="https://ringlater.starterdev.com">ringlater.starterdev.com</a>.</em></p>
+<p align="center"><em>28-second walkthrough (sample demo). Live site:
+<a href="https://ringlater.starterdev.com">ringlater.starterdev.com</a> ·
+Latest release: <a href="https://github.com/femisowems/ringlater/releases/latest">v0.9.1</a></em></p>
 
-RingLater intercepts clicks on `tel:` phone-number links in Chrome — and,
-since v0.3.0, phone numbers written as plain text on the page too (dotted
-teal underline; click, or Tab + Enter) — and shows a popup first — on desktop/wide windows a landscape two-column
-layout (reason/details left; Call now, callback tiles, and Book right),
-on narrow windows the compact vertical sheet:
+RingLater is three pieces that share one idea:
+
+1. **Chrome extension** — intercepts phone-number clicks on any website
+   (`tel:` links and plain-text numbers) and asks first.
+2. **Business embed + WordPress plugin** — a business adds one script tag
+   (or the plugin) to its own site; visitors get the same popup with no
+   extension installed.
+3. **Hosted receipts** — private manage links both sides can confirm,
+   reschedule, cancel, or edit from, with no account and no app.
+
+Emergency numbers (911, 112, 999, …) and service codes (211/311/411/511/
+611/711/811) are **never** intercepted. “Just dial” is always one click away.
+
+## What it does
+
+### Tap popup
 
 - **Call now** — only then does the phone app open. Add an optional reason
-  (Quote, Emergency, Existing job, Billing, Reschedule, Other) and a one-line
-  detail first, so even a missed call leaves a note.
-- **In 15 / 30 / 60 minutes** — schedule the call; RingLater reminds you
-  5 minutes before and again at the time.
-- **Book appointment** — quick picks (In 2 hours, Tomorrow 9:00 AM,
-  Tomorrow 2:00 PM, Next weekday 9 AM), or tap the teal calendar button
-  to pick any custom day and time.
+  (Quote, Emergency, Existing job, Billing, Reschedule, Other) and a
+  one-line detail first, so the note exists even if nobody answers.
+- **In 15 / 30 / 60 minutes** — tiles show the actual clock time;
+  reminders fire 5 minutes before and at the time, with **Call now** and
+  **Snooze 10 min** buttons on the notification.
+- **Book a time** — quick picks (In 2 hours, Tomorrow 9:00 AM,
+  Tomorrow 2:00 PM, Next weekday 9 AM) plus RingLater's own calendar +
+  time panel for any custom day/time (Chrome's native picker silently
+  no-ops in some builds, so RingLater doesn't rely on it).
+- Desktop/wide windows get a landscape two-column popup; narrow windows
+  get the compact sheet. The popup footer stamps the version, so a stale
+  tab running an older script is obvious.
+- Plain-text numbers on the page get a dotted teal underline (click, or
+  Tab + Enter). Detection is conservative — dates, prices, order numbers,
+  and card-like groups are left alone — and skips code, inputs, editable
+  areas, and hidden text. Select any number and right-click
+  **“RingLater this number”** for anything detection missed.
 
-Every choice creates a **receipt** (reference like `RL-7K2Q`, timestamp,
-number, website, reason/detail) with two texts: your proof, and a note for the
-other side. The note leads with who you are and your callback number (when
-you've added them in Options), asks plainly — “Hi, it's Alex, (437) 555-0100.
-Could we speak Thu, Dec 31 at 3:22 PM? Re: Existing job - Testing 123. Sent
-with RingLater (ref RL-QT7J).” — and puts the reference last. Receipts live
-in the toolbar popup, where you can copy them or open your messaging app with
-the note prefilled (“Text it to them”). The receipt screen shows one text at
-a time behind a [Your proof | Note for them] toggle.
+### Side panel
 
-**Manage links (v0.5.0).** When you schedule, book, or call with a note,
-RingLater also creates a private hosted manage page and puts its link in
-both texts (`Manage: https://ringlater.starterdev.com/r/RL-XXXX?t=…`).
-Either side can open their own link — no account — to **confirm,
-reschedule (15/30/60 or book), cancel, or edit** the detail/callback
-number, and the page timeline shows who changed what. Links carry an
-unguessable token (only its hash is stored server-side) and expire
-7 days after the call. Toggle and endpoint live in Options
-(**Hosted manage links**, default endpoint
-`https://ringlater.starterdev.com`); only the minimum fields are sent
-(the two numbers, optional name/label, time, reason/detail — never the
-page URL or browsing data). If the hosted page is unreachable or not yet
-deployed, the receipt screen says so plainly and the local receipt/texts
-work exactly as before, just without a link. The web app lives in
-[`web/`](web/) (Next.js + Prisma/Neon); see `web/README.md` for deploy
-steps. Automatic SMS is env-gated on the hosted backend (see v0.9.0 below); until configured, “Text it to them” carries the note and link via your messaging app.
+Keep RingLater beside the page: upcoming queue, searchable receipts, and
+quick-schedule. **With the panel open, clicking a number routes straight
+into it** — number, host, and label autopopulate, the card flashes and
+takes focus, and no modal covers the page. Panel closed, you get the
+normal popup. Choose which the toolbar button opens in
+Options → Toolbar button opens. Receipts refresh live in both surfaces.
 
-**Calendar + side-panel routing (v0.8.1).** The teal calendar button opens RingLater’s own panel reliably (direct handler, scrolls into view, version stamped in the popup footer so a stale tab is obvious); tabs holding an orphaned older script are taken over on re-injection. With the side panel open, clicking a number routes there instead of a modal — quick-schedule populates with reason/detail, flashes, and takes focus; detection follows tab/page changes and receipts refresh live.
+### Receipts
 
-**Email, sync, outcomes, backup (v0.8.0).** Options has a guided email
-setup (verify → preferences → test) for branded receipt/reminder/change
-emails via the hosted endpoint (Resend, env-gated — see `web/README.md`;
-honest "not set up yet" until configured), with Email proof on receipts
-and consent-gated "also email them". Manage-page reschedule/cancel/confirm
-now syncs back to your local reminders (poll on startup, every 15 min,
-and on popup/side-panel open). Mark outcomes (Answered / Missed /
-Voicemail / No answer + note) on any receipt. Export/import a JSON backup
-of receipts + settings from Options (secrets excluded; manage links only
-if you opt in).
+Every choice creates a receipt (reference like `RL-7K2Q`, time, number,
+site, reason/detail) with two texts: **your proof** and a **note for
+them** that leads with who you are and your callback number. Receipts are
+compact, searchable rows with All / Upcoming / Past filters; expand one
+for proof/note tabs and Open manage / Call / Copy / Text / Cancel actions.
+Raw manage-token URLs are never displayed — they live behind the buttons
+(copied/texted texts keep the full link).
 
-**Business embed, automatic SMS, calendar (v0.9.0).** Businesses can add
-RingLater to their own site with one script tag — visitors need no
-extension:
+- **Outcome marking** — Answered / Missed / Voicemail / No answer, plus a
+  note, with a follow-up nudge after the call. Receipts become a call log.
+- **Export / import** — back up receipts + settings to a JSON file and
+  restore anywhere (merge or replace). Secrets are never exported;
+  manage links only if you opt in.
+- **Reminder sync** — reschedule or cancel from a manage link and the
+  extension alarm moves with it (poll on startup, every 15 minutes, and
+  on popup/side-panel open; server state wins).
+
+### Manage links (both ends)
+
+Scheduling also creates a private hosted page, linked in both texts
+(`ringlater.starterdev.com/r/RL-XXXX?t=…`). Each side gets its own link —
+no account — to **confirm, reschedule, cancel, or edit**, with a timeline
+showing who changed what. Tokens are unguessable (only hashes are stored),
+links expire 7 days after the call, and invalid/expired links get their
+own clear states. Only the minimum fields are sent (the two numbers,
+optional name/label, time, reason/detail — never the page URL or browsing
+data); turn hosted links off in Options to keep receipts entirely local.
+If the hosted page is unreachable, the receipt says so plainly and
+everything local keeps working.
+
+### Calendar
+
+Google Calendar / Outlook / `.ics` buttons on the receipt screen, manage
+page, and emails, with a stable event ID per receipt so re-adding after a
+reschedule updates the same event (cancellations send `METHOD:CANCEL`).
+Options → Calendar can auto-download the .ics or open the Google link on
+schedule. No calendar account access, no OAuth — you confirm in your own
+calendar app.
+
+### Email receipts — setup needed
+
+Options has a guided setup (add email → 6-digit code → choose receipts /
+reminders / changes → send a test) for branded receipt, reminder, and
+change emails, with an Email proof tab and consent-gated “also email
+them”. Sending runs through the hosted backend (Resend) and is
+**env-gated**: until the backend has a Resend account, verified domain
+(SPF/DKIM/DMARC), and `RESEND_API_KEY` / `EMAIL_FROM` set, the UI says
+“not set up yet” instead of pretending mail was sent. Steps are in
+[`web/README.md`](web/README.md).
+
+### Automatic SMS — setup needed
+
+Server-side texts (Twilio) for receipts, reminders, reschedules, and
+cancellations, with explicit consent (Options tick for your number,
+per-receipt tick for theirs — never pre-ticked), STOP/START honoured via
+webhook, and delivery status tracked. Like email, this is **env-gated**:
+until a Twilio account, sending number, A2P 10DLC registration (US), and
+`TWILIO_*` / `SMS_SEND_TOKEN` env are configured, Options says so plainly
+and **“Text it”** (your messaging app, note prefilled) remains the
+fallback. Nothing is faked as sent. Every SMS scenario across the call
+lifecycle is mapped in [docs/SMS-TEMPLATES.md](docs/SMS-TEMPLATES.md).
+
+### For businesses: embed + WordPress
+
+Add RingLater to your own site — visitors need no extension:
 
 ```html
 <script src="https://ringlater.starterdev.com/embed.js"
@@ -91,152 +149,85 @@ extension:
   data-number="+14035550148" defer></script>
 ```
 
-Taps on tel: links open the popup (Call now / 15 / 30 / 60 / Book, reason,
-details, unchecked SMS consent); receipts land in a private business queue
-dashboard (`/business/<id>?t=…`). Fail-open: if the script fails, links dial
-normally; emergency numbers and “Just dial” always dial. WordPress plugin
-zip ships with the release (Settings → RingLater).
+Taps on your `tel:` links open the popup (Call now / 15 / 30 / 60 / Book,
+reason, details, unchecked SMS consent); receipts land in a private queue
+dashboard (`/business/<id>?t=…`) with settings, hours, and your install
+snippet. **Fail-open:** if the script fails to load, links dial normally;
+emergency numbers and “Just dial” always dial.
 
-Automatic SMS (Twilio, server-side) sends receipt/reminder/reschedule/cancel
-texts when configured — consent is explicit (Options tick for your number,
-per-receipt tick for theirs), STOP opt-outs are honoured, delivery status is
-tracked. Until the provider env is set (see `web/README.md`), Options says
-so plainly and “Text it” remains the fallback — nothing is faked as sent.
+**WordPress?** Install the plugin zip from the
+[v0.9.0 release](https://github.com/femisowems/ringlater/releases/tag/v0.9.0)
+(Plugins → Add New → Upload), activate, then Settings → RingLater —
+business name, number, hours. No code editing; the embed is added
+sitewide automatically. Source in
+[`wordpress/ringlater-embed/`](wordpress/ringlater-embed/).
 
-Calendar: Google / Outlook / .ics buttons on the receipt screen, manage
-page, and emails, all with a stable event ID per receipt so re-adding after
-a reschedule updates the same event. Options → Calendar can auto-download
-the .ics or open the Google link on schedule (you confirm in your calendar
-app; no calendar account access).
+### Website
 
-Every SMS scenario across the call lifecycle (creation, confirmation,
-reminders, reschedule/cancel, outcomes, expiry, compliance, owner alerts)
-is mapped in [docs/SMS-TEMPLATES.md](docs/SMS-TEMPLATES.md), with the MVP
-set for a hosted receipt page.
+[ringlater.starterdev.com](https://ringlater.starterdev.com) — mobile-first
+Compact Modern homepage with an interactive demo, feature tour, embed and
+WordPress sections, install steps, and honest FAQ. Unknown routes get a
+branded 404 (“This number isn't in service”); unknown `/api/*` routes
+return JSON 404s.
 
-Emergency numbers (911, 112, 999, …) are **never** intercepted — they dial
-directly. A “Just dial” path is always one click away, and you can turn
-interception off or exclude specific websites in Options.
+## Install the extension
 
-## Install (unpacked, for testing)
+1. Download `ringlater-extension-v0.9.1.zip` from the
+   [latest release](https://github.com/femisowems/ringlater/releases/latest)
+   and unzip it into a **permanent folder** (don't rename or move it
+   later — Chrome ties receipts/settings to that path).
+2. Open `chrome://extensions`, turn on **Developer mode**.
+3. Click **Load unpacked** and choose the folder containing `manifest.json`.
+4. Pin RingLater to the toolbar, hard-refresh any open tabs, and tap a
+   phone number. The popup footer should read v0.9.1.
 
-1. Unzip `ringlater-extension-v0.9.1.zip` (or clone this repo).
-2. In Chrome, open `chrome://extensions`.
-3. Turn on **Developer mode** (top right).
-4. Click **Load unpacked** and choose the folder containing `manifest.json`.
-5. Pin RingLater from the puzzle-piece menu if you want it in the toolbar.
-
-Works in Chrome on Mac/Windows/Linux and ChromeOS. Tabs opened before
-install/update hold an orphaned script; since v0.4.0, **Test popup** and the
-right-click menu revive the current tab on demand (via the `activeTab` grant
-your click already gives), and offer a one-click **Reload this tab** if that
-fails. Browser-internal pages (`chrome://…`, the Web Store) remain off-limits
-to every extension. Plain-text underlines on an old tab still need that tab
-reloaded once.
-
-## Try it
-
-Open `test.html` from this folder in Chrome (drag it into a tab), or visit any
-site with a clickable phone number, and click the number. You should get the
-RingLater popup instead of the phone app. Also try:
-
-- Scheduling “In 15 minutes”, then opening the toolbar popup to see the
-  countdown, receipt, and cancel button.
-- Clicking a plain-text number (dotted underline) in the test page, and
-  confirming the “Must NOT be underlined” card stays plain.
-- Selecting any number, right-clicking, and choosing
-  **“RingLater this number.”**
-- The **Test popup** button in the toolbar popup.
-- The **Side panel** button (or set Options → Toolbar button opens →
-  Side panel): quick-schedule the number detected on the current page,
-  with the queue and receipts staying open beside it.
-- Receipts in the toolbar/side panel are compact rows — search, filter
-  All/Upcoming/Past, tap to expand proof/note with Open manage / Call /
-  Copy / Text / Cancel. Raw manage-token URLs are never displayed;
-  they live behind the buttons (copied/texted texts keep the full link).
-- Reminder notifications carry **Call now** and **Snooze 10 min**
-  buttons.
+Works in Chrome on Mac/Windows/Linux and ChromeOS. Try it on `test.html`
+in this repo, or any site with a clickable number. Tabs opened before
+install/update hold an orphaned script: **Test popup** and the right-click
+menu revive the current tab on demand, with a one-click **Reload this
+tab** fallback. Browser-internal pages (`chrome://…`, the Web Store) are
+off-limits to every extension.
 
 ## Updating
 
-RingLater checks GitHub Releases for a newer version once a day (toggle in
-Options) and badges the toolbar icon when one exists. The toolbar popup and
-Options both show the installed version, a **Check for updates** button, and
-— when an update is available — a **Download update** button.
-
-Honest platform limit: Chrome only auto-installs extension updates from the
-Chrome Web Store. A load-unpacked install like this one cannot replace
-itself, so updating is: click **Download update**, unzip into the *same
-permanent folder* RingLater lives in (replace the files), then open
-`chrome://extensions` and tap **Reload** on RingLater. Keep the folder in
-one permanent place — and don't rename it: Chrome ties an unpacked
-extension's identity (settings, receipts, scheduled calls) to that folder
-path, so a moved/renamed folder looks like a brand-new install with empty
-receipts.
-
-This repository is public
-([github.com/femisowems/ringlater](https://github.com/femisowems/ringlater)),
-so the automatic daily/manual check reads the GitHub Releases API directly
-— no sign-in — and the **Download update** button opens the release zip
-asset itself (falling back to the
-[releases page](https://github.com/femisowems/ringlater/releases/latest)).
-If a check ever fails, RingLater says so plainly and Download still opens
-the GitHub release. The check sends no user data and needs no extra
-permission: GitHub's API allows the cross-origin read. Bugs and ideas:
-[open an issue](https://github.com/femisowems/ringlater/issues). Version history: [CHANGELOG.md](CHANGELOG.md) (per-release notes in
-[`docs/releases/`](docs/releases/)).
+RingLater checks GitHub Releases once a day (toggle in Options) and badges
+the toolbar icon when a newer version exists; the popup and Options show
+the installed version with **Check for updates** / **Download update**
+buttons. Honest platform limit: Chrome only auto-installs updates from
+the Chrome Web Store, so a load-unpacked install updates by hand —
+download the zip, unzip into the *same permanent folder* (replace the
+files), then `chrome://extensions` → **Reload**, and hard-refresh open
+tabs. The check sends no user data. Version history:
+[CHANGELOG.md](CHANGELOG.md), per-release notes in
+[`docs/releases/`](docs/releases/).
 
 ## Privacy
 
-- **Local first.** Settings, scheduled calls, and receipts are stored in
-  `chrome.storage.local` on your machine. No account, no analytics, no
-  tracking. Network calls: the daily update check above (plain version
-  lookup, no user data; toggle in Options) and, when **Hosted manage
-  links** is on (default), one POST per receipt to the configured
-  endpoint with the minimum fields listed above. Turn hosted links off
-  in Options to keep receipts entirely local.
-- **Optional webhook (off by default).** If you set a webhook URL in Options,
-  each receipt is POSTed as JSON to *your* endpoint (HTTPS required;
-  HTTP allowed only for localhost). Chrome asks permission for that one
-  origin when you save it — the extension holds no broad host access. That is the hook a
-  backend could use to actually send SMS to both parties.
+- **Local first.** Settings, scheduled calls, and receipts live in
+  `chrome.storage.local`. No account, no analytics, no tracking.
+- **Network calls, all disclosed:** the daily update check (version lookup
+  only); one POST per receipt to the hosted endpoint when manage links
+  are on (minimum fields, above); email/SMS sends only when you've set
+  them up and consented; and an optional webhook (off by default) that
+  POSTs each receipt as JSON to *your* HTTPS endpoint, with Chrome asking
+  permission for that one origin when you save it.
 
-## Honest limits (v0.7.0)
+## Honest limits
 
-- **The extension cannot send SMS by itself.** It creates the receipt texts
-  (with manage links when hosted creation succeeds), lets you copy them or
-  open your messaging app with one prefilled, and can POST them to your
-  webhook. Automatic two-party SMS sending needs an SMS provider on the
-  hosted backend (not yet connected).
-- **Manage links need the hosted page deployed.** Until
-  `ringlater.starterdev.com` is live (see `web/README.md`), link creation
-  fails gracefully: the receipt screen reports “Manage link unavailable”
-  and everything else works locally. Reschedule/cancel on the manage page
-  updates the hosted receipt and timeline; it does not yet move the
-  extension's local reminder (queue sync is future work).
-- **Plain-text detection is conservative.** Clear shapes match —
-  `(403) 555-0148`, `403-555-0148`, `+1…`, grouped international — while
-  dates, times, prices, order/tracking strings, card-like groups, 7-digit
-  locals, and bare 10/11-digit strings are left alone, so some real numbers
-  (bare digits, unusual grouping) won't underline. The right-click menu
-  covers those. Toggle in Options (**Detect plain-text numbers**, on by
-  default, applies live). Detection skips code, inputs, editable areas,
-  existing links/buttons, and hidden text, and caps work per page.
-- **Canvas editors (e.g. Google Docs) can't be detected.** Docs draws text
-  on canvas rather than DOM text, so plain-text detection may not see
-  numbers inside the Docs editor. Use select + right-click
-  **“RingLater this number”** there.
-- **Receipt times are your device's local time**, with no timezone
-  abbreviation (abbreviations are ambiguous across regions). If the other
-  side is in a different timezone, say so in the detail line.
-- **Answered vs. missed cannot be detected** from a plain `tel:` dial.
-  Call-now receipts log the attempt and your note before dialling, so the
-  context exists either way.
-- Reminders are Chrome notifications. If Chrome is closed at the due time,
-  the call surfaces as due when Chrome next runs (within 24 hours it
-  notifies; older than that it is marked missed in the queue). Alarms are
-  re-registered on startup.
-- Chrome desktop/ChromeOS only for now — see below.
+- **Email and automatic SMS need provider setup** (Resend / Twilio) on the
+  hosted backend — see above. Until then the UI says “setup needed” and
+  “Text it” / copy carry the receipt.
+- **Answered vs. missed can't be detected** from a plain `tel:` dial —
+  outcome marking is manual, by design.
+- **Plain-text detection is conservative** and can't see numbers inside
+  canvas editors (e.g. Google Docs) or cross-origin iframes; the
+  right-click menu covers those.
+- **Reminders need Chrome running.** If Chrome is closed at the due time,
+  the call surfaces when Chrome next runs (notifies within 24 hours;
+  older is marked missed). Alarms re-register on startup.
+- **Receipt times are your device's local time**, no timezone
+  abbreviation. In another timezone, say so in the detail line.
+- **Chrome desktop/ChromeOS only for now** — see Roadmap.
 
 ## Permissions, and why
 
@@ -244,46 +235,57 @@ permission: GitHub's API allows the cross-origin read. Bugs and ideas:
 |---|---|
 | `storage` | Settings, scheduled calls, receipts — all local. |
 | `alarms` | Fire the 5-minute and due-time reminders. |
-| `notifications` | Show those reminders. |
+| `notifications` | Show those reminders (Call now / Snooze buttons). |
 | `contextMenus` | “RingLater this number” on selected text/links. |
-| `scripting` + `activeTab` | Revive the current tab on demand (Test popup / right-click) when it was opened before install/update and its script is orphaned. `activeTab` is granted by your click and covers only that tab, only then — no standing access to all tabs. |
-| Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It listens for clicks on `tel:` links and scans visible page text locally for phone-number shapes to underline (plain-text detection, toggle in Options). Nothing it reads leaves your machine. Excluded sites and the on/off toggle are in Options. |
-| Optional host access (configured origins) | Requested on Options save, only for the hosted-receipts endpoint origin (when hosted links are on) and/or your webhook origin, so receipts can be POSTed there. No broad host access. |
-| Update check (no permission) | Daily/manual version lookup against GitHub Releases; the API's CORS headers allow it without host access. No user data sent. |
-
-## Next: Mac, iOS & Android
-
-Chrome extension first, then the same idea on other platforms. Honest routes:
-
-- **Mac:** Chrome already covers Mac desktops. A Safari version is a Safari
-  Web Extension (largely the same web code, wrapped in a small Mac app via
-  Xcode). A menu-bar companion could hold the queue/reminders natively.
-- **iOS:** Safari Web Extensions ship inside an iOS wrapper app and only run
-  in Safari — taps in Maps/Messages/other apps cannot be intercepted. Becoming
-  the default calling app (iOS 18.2+) requires being a genuine VoIP calling
-  app with Apple's entitlement, which is a much bigger build.
-- **Android:** Chrome for Android does not support extensions. Routes are a
-  Firefox for Android add-on (same web code), a share-sheet/dialer companion,
-  or requesting the default-dialer role — which means building a full phone
-  app. To be scoped after the extension proves the flow.
+| `sidePanel` | The side-panel queue/quick-schedule surface. |
+| `scripting` + `activeTab` | Revive the current tab on demand when its script is orphaned. `activeTab` is granted by your click, covers only that tab, only then. |
+| Content script on all sites | Must run on any website to catch number clicks before the phone app opens, and to underline plain-text numbers locally. Nothing it reads leaves your machine. Excluded sites and the on/off toggle are in Options. |
+| Optional host access | Requested on Options save, only for the hosted-receipts and/or webhook origin you configured. No broad host access. |
+| Update check (no permission) | Version lookup against GitHub Releases via CORS. No user data sent. |
 
 ## Development
 
-Vanilla JS/CSS, Manifest V3, no build step.
+Extension: vanilla JS/CSS, Manifest V3, no build step. Hosted app:
+Next.js 15 + React 19 + TypeScript (strict), Prisma + PostgreSQL (Neon),
+deployed on Vercel.
 
-- `manifest.json` — extension manifest
-- `lib.js` — shared logic (number parsing, receipts, alarm planning, update-check parsing)
-- `content.js` — Shadow-DOM popup injected into pages
-- `background.js` — service worker: storage, alarms, notifications, menu, hosted links, webhook
-- `popup.html` / `popup.js` — toolbar popup (queue + receipts)
-- `options.html` / `options.js` — settings
-- `web/` — hosted receipt pages (Next.js + Prisma/Neon): manage links,
-  confirm/reschedule/cancel/edit either end; deploy notes in `web/README.md`
-- `assets/` — Compact Modern logo (`logo.svg`) and README banner
+- `manifest.json`, `lib.js` (shared logic), `content.js` (Shadow-DOM tap
+  popup), `background.js` (service worker: storage, alarms,
+  notifications, menu, hosted links, sync), `popup.html/js` +
+  `sidepanel.html` + `queue.js` (toolbar/side-panel queue + receipts),
+  `options.html/js` (settings, email/SMS setup, export/import)
+- `web/` — homepage, manage pages, business dashboard, `embed.js`, APIs
+  (receipts, email, SMS, calendar, business); deploy + provider setup in
+  [`web/README.md`](web/README.md)
+- `wordpress/ringlater-embed/` — WordPress plugin wrapping the embed
+- `docs/` — [SMS templates](docs/SMS-TEMPLATES.md),
+  [release notes](docs/releases/)
+- `tests/smoke.test.js` — extension smoke tests (`node tests/smoke.test.js`)
 - `test.html` — manual test page with sample numbers
-- `tests/smoke.test.js` — Node smoke tests for the shared logic
-  (`node tests/smoke.test.js`)
+
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on
+every push to `main` and every pull request: extension smoke tests, web
+tests, and TypeScript typecheck. Run them locally the same way:
+
+```bash
+node tests/smoke.test.js
+cd web && npm ci && npx prisma generate && npm test && npm run typecheck
+```
+
+## Roadmap / what's left
+
+- [ ] Resend setup — email sending live (account, domain DNS, env vars)
+- [ ] Twilio setup — SMS sending live (account, number, A2P 10DLC, webhook)
+- [ ] Chrome Web Store listing (unlisted first) for one-click install + auto-updates
+- [ ] Real-business validation of the embed / WordPress plugin
+- [ ] Smart defaults per business, analytics, team/shared queue
+- [ ] Firefox / Edge / Safari ports
+- [ ] Mac, then iOS & Android (Safari Web Extension / Firefox add-on /
+  dialer companion routes — scoped after Chrome proves the flow)
+- [ ] Voicemail-to-note
+
+Bugs and ideas: [open an issue](https://github.com/femisowems/ringlater/issues).
 
 ## Licence
 
-MIT — see `LICENSE`. Credit: StarterDev.
+MIT — see [LICENSE](LICENSE). Built by **StarterDev**.
