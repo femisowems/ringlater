@@ -297,5 +297,11 @@ body{overflow-x:hidden}
   .foot-github{margin-left:-12px}
 }
 .foot-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}
-.foot-badges a{display:inline-flex;min-height:32px;align-items:center}
-.foot-badges img{height:20px;width:auto;display:block}
+.badge{display:inline-flex;align-items:stretch;border-radius:999px;overflow:hidden;font-size:12.5px;font-weight:600;line-height:1;text-decoration:none}
+a.badge:hover{filter:brightness(1.08)}
+.badge-label{display:inline-flex;align-items:center;padding:8px 4px 8px 11px;background:#3f4a47;color:#fff}
+.badge-value{display:inline-flex;align-items:center;padding:8px 11px 8px 4px;color:#fff}
+.badge-pending{background:#8a6d1a}
+.badge-chrome{background:#2f6fd0}
+.badge-mit{background:#2f7fc4}
+.badge-beta{background:#0f766e}

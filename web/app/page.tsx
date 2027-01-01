@@ -209,17 +209,25 @@ export default function LandingPage() {
             <a href="#faq">FAQ</a>
           </nav>
         </div>
+        {/* Self-contained CSS badges: external badge images are blocked by
+            the site CSP (img-src 'self'), so no shields.io/GitHub <img>. */}
         <div className="foot-badges" aria-label="Project badges">
-          <a href="https://github.com/femisowems/ringlater/actions/workflows/ci.yml">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="https://github.com/femisowems/ringlater/actions/workflows/ci.yml/badge.svg" alt="CI" height="20" />
+          <a className="badge" href="https://github.com/femisowems/ringlater/actions" aria-label="CI pending">
+            <span className="badge-label">CI</span>
+            <span className="badge-value badge-pending">pending</span>
           </a>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" height="20" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://img.shields.io/badge/License-MIT-blue" alt="License MIT" height="20" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://img.shields.io/badge/status-free%20while%20in%20beta-2dd4bf" alt="status free while in beta" height="20" />
+          <span className="badge" aria-label="Chrome Manifest V3">
+            <span className="badge-label">Chrome</span>
+            <span className="badge-value badge-chrome">MV3</span>
+          </span>
+          <a className="badge" href="https://github.com/femisowems/ringlater/blob/main/LICENSE" aria-label="License MIT">
+            <span className="badge-label">License</span>
+            <span className="badge-value badge-mit">MIT</span>
+          </a>
+          <span className="badge" aria-label="Status: free while in beta">
+            <span className="badge-label">status</span>
+            <span className="badge-value badge-beta">free while in beta</span>
+          </span>
         </div>
         <div className="foot-bottom">
           <a className="foot-github" href={RELEASE}>GitHub · {VERSION}</a>
