@@ -19,12 +19,23 @@ Appearance picker (System/Light/Dark) in menu bar + iOS companion. Credit: Start
 GitHub Actions builds the unsigned menu-bar app on every `apple/**` push
 (`.github/workflows/macos-app.yml`) and publishes a rolling prerelease:
 
-**https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.zip**
+**Installer (recommended):**
+https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.dmg
 
-Unzip, move `RingLater.app` to Applications, then **right-click → Open**
-the first time (unsigned/unnotarized until the Apple Developer account
-exists; if macOS still blocks it: System Settings → Privacy & Security →
-Open Anyway). App-icon PNGs are generated in CI by
+Open the DMG, drag `RingLater.app` onto Applications, then
+**right-click → Open** the first time (unsigned/unnotarized until the
+Apple Developer account exists; if macOS still blocks it: System
+Settings → Privacy & Security → Open Anyway). The DMG also contains
+`Uninstall RingLater.command`.
+
+**App zip:** https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.zip
+
+**Uninstaller:** https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS-Uninstaller.zip
+
+The uninstaller asks you to type `UNINSTALL`, then quits RingLater and
+removes the app, login item, preferences, caches, saved state and local
+queue data. Hosted receipts/manage links are not deleted. Packaging is
+`apple/tools/package-macos.sh`; app-icon PNGs are generated in CI by
 `apple/tools/generate-icons.py` because repo pushes are text-only.
 
 ## Build the Safari extension resources

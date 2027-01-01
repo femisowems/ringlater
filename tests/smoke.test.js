@@ -700,4 +700,20 @@ check('apple icon + themes: asset catalog + adaptive Compact Modern', () => {
     'xcodegen wires icon/assets');
 });
 
+check('macOS installer DMG + uninstaller packaging', () => {
+  const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const pkg = read('apple/tools/package-macos.sh');
+  assert(pkg.includes('RingLater-macOS.dmg') && pkg.includes('ln -s /Applications') &&
+    pkg.includes('hdiutil create') && pkg.includes('RingLater-macOS-Uninstaller.zip'),
+    'DMG drag-to-Applications + uninstaller zip');
+  const un = read('apple/tools/uninstall-ringlater.command');
+  assert(un.includes('Type UNINSTALL') && un.includes('com.starterdev.ringlater.mac') &&
+    un.includes('group.com.starterdev.ringlater') && un.includes('/Applications/RingLater.app'),
+    'confirmation-gated uninstaller removes app + local data');
+  const wf = read('.github/workflows/macos-app.yml');
+  assert(wf.includes('runs-on: macos-latest') && wf.includes('package-macos.sh') &&
+    wf.includes('RingLater-macOS.dmg') && wf.includes('RingLater-macOS-Uninstaller.zip'),
+    'workflow publishes DMG + uninstaller');
+});
+
 console.log(`\n${passed} checks passed`);
