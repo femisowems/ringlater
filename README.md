@@ -7,7 +7,7 @@ phone app opening straight away.**
 
 <p align="center">
   <a href="https://ringlater.starterdev.com">
-    <img src="assets/ringlater-walkthrough.gif" alt="Animated RingLater walkthrough: tapping a phone number opens Call now, In 15, In 30, In 60, or Book choices, then a text receipt with a manage link both sides can use to confirm, reschedule, cancel, or edit" width="320">
+    <img src="assets/ringlater-walkthrough-horizontal.gif" alt="Animated RingLater walkthrough: tapping a phone number opens Call now, In 15, In 30, In 60, or Book choices, then a text receipt with a manage link both sides can use to confirm, reschedule, cancel, or edit" width="800">
   </a>
 </p>
 
