@@ -1,6 +1,6 @@
 import { Demo, ThemeToggle, CopySnippet, ReceiptsDemo, UpdateChecker, ManageCards, WordPressMock } from "../components/HomeClient";
 
-import { VERSION, RELEASE_URL as RELEASE, WORDPRESS_RELEASE_URL } from "../lib/version";
+import { VERSION, RELEASE_URL as RELEASE, WORDPRESS_RELEASE_URL, MACOS_DMG_URL, MACOS_ZIP_URL, MACOS_UNINSTALLER_URL } from "../lib/version";
 const SNIPPET = `<script src="https://ringlater.starterdev.com/embed.js"
   data-business="your-id" data-name="Your Business"
   data-number="+14035550148" defer></script>`;
@@ -40,7 +40,7 @@ export default function LandingPage() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Chrome extension · Embed · WordPress · {VERSION}</p>
+          <p className="eyebrow">Chrome extension · macOS app · Embed · WordPress · {VERSION}</p>
           <h1>Tap a number.<br />Pick when it rings.</h1>
           <p className="lede">
             RingLater replaces the instant dial with a choice — call now, in
@@ -51,7 +51,7 @@ export default function LandingPage() {
           </p>
           <div className="hero-cta">
             <a className="btn primary" href={RELEASE}>Download for Chrome</a>
-            <a className="btn" href="#embed">Add it to your site</a>
+            <a className="btn" href={MACOS_DMG_URL}>Download for macOS</a><a className="btn" href="#embed">Add it to your site</a>
           </div>
           <ul className="checks">
             <li>Popup first — your phone app only opens if you pick Call now</li>
@@ -152,7 +152,7 @@ export default function LandingPage() {
 
       <section id="install" className="section">
         <p className="eyebrow">Download</p><h2 className="section-title">Get RingLater from GitHub</h2>
-        <p className="lede small-lede">Two zips: the Chrome extension for every site you visit, and the WordPress plugin for your own site. No account, no store listing yet — direct from GitHub Releases.</p>
+        <p className="lede small-lede">Chrome extension for every site you visit, macOS menu-bar app, and the WordPress plugin for your own site. No account, no store listing yet — direct from GitHub Releases.</p>
         <div className="card wide console">
           <ol className="install-steps">
             <li>Download <code>ringlater-extension-{VERSION}.zip</code> from the <a href={RELEASE}>GitHub release</a>.</li>
@@ -173,6 +173,14 @@ export default function LandingPage() {
           </ul>
           <div className="row"><a className="btn primary" href={RELEASE}>Extension zip · {VERSION}</a><a className="btn" href={WORDPRESS_RELEASE_URL}>WordPress plugin zip</a></div>
         </div>
+        <div className="card wide" style={{marginTop:14}}>
+          <h3>RingLater for macOS</h3>
+          <p>Menu-bar callback queue with the Teal Ring installer: download the DMG, drag RingLater to Applications, then right-click → Open the first time (unsigned local build — no Apple Developer account yet).</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/ringlater-dmg-installer.svg" alt="RingLater macOS installer: drag RingLater to Applications" style={{width:"100%",height:"auto",borderRadius:12}} />
+          <div className="row" style={{marginTop:12}}><a className="btn primary" href={MACOS_DMG_URL}>macOS installer (.dmg)</a><a className="btn" href={MACOS_ZIP_URL}>App (.zip)</a><a className="btn" href={MACOS_UNINSTALLER_URL}>Uninstaller</a></div>
+          <p className="muted small">Uninstaller removes the app, login item, preferences and local queue; hosted receipts stay untouched.</p>
+        </div>
       </section>
 
       <section id="faq" className="section">
@@ -183,7 +191,7 @@ export default function LandingPage() {
           <details><summary>What about emergencies?</summary>
             <p>911, 112, 999 and service codes like 211/311/811 are never intercepted — they dial directly, always.</p></details>
           <details><summary>Which platforms?</summary>
-            <p>Chrome first (extension + side panel, {VERSION}), plus the website embed and WordPress plugin for businesses. Mac, iOS, and Android routes are planned; the manage page already works in any phone browser.</p></details>
+            <p>Chrome extension + side panel ({VERSION}), macOS menu-bar app (DMG above), website embed and WordPress plugin. iOS/Android routes are planned; the manage page already works in any phone browser.</p></details>
           <details><summary>What data is stored?</summary>
             <p>The minimum for the receipt: numbers, optional name/reason, time, outcome, and hashed link tokens. No accounts, no page URLs or titles, no public listing of numbers. Export or delete your receipts anytime.</p></details>
           <details><summary>Can it tell if the call was answered?</summary>
