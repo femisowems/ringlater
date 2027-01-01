@@ -14,6 +14,19 @@ App icon (all iPhone/iPad/Mac sizes + 1024 marketing) and adaptive
 light/dark colorsets live in `RingLaterApple/Assets.xcassets/`; in-app
 Appearance picker (System/Light/Dark) in menu bar + iOS companion. Credit: StarterDev. No pricing in the product.
 
+## Download the macOS app (no Xcode, no Developer account)
+
+GitHub Actions builds the unsigned menu-bar app on every `apple/**` push
+(`.github/workflows/macos-app.yml`) and publishes a rolling prerelease:
+
+**https://github.com/femisowems/ringlater/releases/download/macos-app/RingLater-macOS.zip**
+
+Unzip, move `RingLater.app` to Applications, then **right-click → Open**
+the first time (unsigned/unnotarized until the Apple Developer account
+exists; if macOS still blocks it: System Settings → Privacy & Security →
+Open Anyway). App-icon PNGs are generated in CI by
+`apple/tools/generate-icons.py` because repo pushes are text-only.
+
 ## Build the Safari extension resources
 
 ```sh
