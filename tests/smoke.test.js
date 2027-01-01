@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.5.0');
+  assert.strictEqual(manifest.version, '0.6.0');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -433,6 +433,19 @@ check('v0.5.0 wiring: options toggle, background POST, receipt actions', () => {
   assert(content.includes('cleanLabel(label, parsed.display)'), 'header label cleanup');
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
   assert(!manifest.host_permissions, 'no broad required host permissions');
+});
+
+check('v0.6.0 desktop landscape two-column + Book 3 wiring', () => {
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('@media(min-width:768px)'), 'wide breakpoint');
+  assert(content.includes('width:min(840px,calc(100vw - 40px))'), 'landscape width');
+  assert(content.includes('grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)'), 'two columns');
+  assert(content.includes('class="layout"') && content.includes('col col-left') && content.includes('col col-right'), 'column wrappers');
+  assert(content.indexOf('col col-left') < content.indexOf('data-reason'), 'reason in left column');
+  assert(content.indexOf('col col-right') < content.indexOf('data-act="now"'), 'call now in right column');
+  assert(content.includes('.receipt-mode{width:min(640px'), 'receipt wide adaptation');
+  const labels = Lib.quickPicks(new Date(2027,0,1,12,0).getTime()).map(p=>p.label);
+  assert.strictEqual(labels.join('|'), 'In 2 hours|Tomorrow 9:00 AM|Tomorrow 2:00 PM|Next weekday 9 AM');
 });
 
 console.log(`\n${passed} checks passed`);

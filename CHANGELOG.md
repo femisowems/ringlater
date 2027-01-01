@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 — 2027-01-01
+
+- **Desktop landscape popup (Layout A).** On wide windows (≥768px) the
+  popup becomes a centered two-column landscape card (~840px): number,
+  status, reason chips, detail, and your-details on the left; Call now,
+  15/30/60 callback tiles, Book appointment, and Just dial on the right.
+  Columns scroll independently so the card always fits the viewport.
+  Narrow/mobile windows keep the compact vertical sheet unchanged.
+- **Book 3 quick picks + custom.** Book appointment leads with quick
+  picks — In 2 hours, Tomorrow 9:00 AM, Tomorrow 2:00 PM, Next weekday
+  9 AM — plus a custom date/time field with the prominent teal calendar
+  button, live summary, and validation.
+- Receipt screen adapts to wide windows (centered 640px card).
+
 ## 0.5.0 — 2026-12-31
 
 - **Hosted manage links.** Scheduling, booking, or calling with a note now

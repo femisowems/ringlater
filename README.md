@@ -17,14 +17,18 @@ phone app opening straight away.</strong></p>
 
 RingLater intercepts clicks on `tel:` phone-number links in Chrome — and,
 since v0.3.0, phone numbers written as plain text on the page too (dotted
-teal underline; click, or Tab + Enter) — and shows a small popup first:
+teal underline; click, or Tab + Enter) — and shows a popup first — on desktop/wide windows a landscape two-column
+layout (reason/details left; Call now, callback tiles, and Book right),
+on narrow windows the compact vertical sheet:
 
 - **Call now** — only then does the phone app open. Add an optional reason
   (Quote, Emergency, Existing job, Billing, Reschedule, Other) and a one-line
   detail first, so even a missed call leaves a note.
 - **In 15 / 30 / 60 minutes** — schedule the call; RingLater reminds you
   5 minutes before and again at the time.
-- **Book appointment** — quick-pick chips, or tap the teal calendar button to pick any day and time.
+- **Book appointment** — quick picks (In 2 hours, Tomorrow 9:00 AM,
+  Tomorrow 2:00 PM, Next weekday 9 AM), or tap the teal calendar button
+  to pick any custom day and time.
 
 Every choice creates a **receipt** (reference like `RL-7K2Q`, timestamp,
 number, website, reason/detail) with two texts: your proof, and a note for the
@@ -65,7 +69,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.5.0.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.6.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -136,7 +140,7 @@ permission: GitHub's API allows the cross-origin read. Bugs and ideas:
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.5.0)
+## Honest limits (v0.6.0)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts
   (with manage links when hosted creation succeeds), lets you copy them or

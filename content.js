@@ -359,6 +359,9 @@
     '.quiet{display:block;margin:4px auto 0;background:none;border:0;color:#0f766e;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;padding:6px 10px}',
     '.err{color:#b42318;font-size:13px;margin-top:8px;display:none}',
     'button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}',
+    '.layout{display:block}',
+    '.col{min-width:0}',
+    '@media(min-width:768px){.backdrop{align-items:center;padding:20px;box-sizing:border-box}.sheet{width:min(840px,calc(100vw - 40px));max-height:calc(100vh - 40px);border-radius:22px;padding:24px 26px 18px;overflow:hidden}.grab{display:none}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:26px;align-items:start}.col{max-height:calc(100vh - 84px);overflow:auto;scrollbar-width:thin}.col-right{border-left:1px solid #e6eeeb;padding-left:26px}.col-right .callnow{margin-top:2px}.num{font-size:25px}.status{border-radius:14px}.pickchips{display:grid;grid-template-columns:1fr 1fr}.pickchip{width:100%}.receipt-mode{width:min(640px,calc(100vw - 40px));overflow:auto}.receipt-mode .layout{display:none}}',
     '@media(max-width:380px){.sheet{padding:16px 14px 12px}.tiles{gap:6px}.tile b{font-size:15px}.row2{grid-template-columns:1fr}.foot{flex-wrap:wrap}}'
   ].join('\n');
 
@@ -381,12 +384,12 @@
     backdrop.innerHTML =
       '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rl-num">' +
       '<div class="grab" aria-hidden="true"></div>' +
+      '<div data-view="main" class="layout"><div class="col col-left">' +
       '<div class="head"><div class="title">' +
       '<div class="num" id="rl-num">' + esc(parsed.display) + '</div>' +
       '<div class="sub">' + esc(cleanLbl ? cleanLbl + ' · ' : '') + esc(location.hostname) + '</div>' +
       '</div><button class="close" data-act="close" aria-label="Close">✕</button></div>' +
       '<div class="status"><span class="dot"></span><span>Popup first — your phone app only opens if you pick Call now.</span></div>' +
-      '<div data-view="main">' +
       '<div class="label">Reason (optional, goes on the receipt)</div>' +
       '<div class="chips" role="group" aria-label="Reason for the call">' +
       Lib.REASONS.map(function (r) {
@@ -396,7 +399,7 @@
       '<details><summary>Your details for the receipt</summary><div class="row2">' +
       '<input type="text" data-field="name" placeholder="Your name" autocomplete="name" aria-label="Your name" value="' + esc(settings.name) + '">' +
       '<input type="tel" data-field="mobile" placeholder="Your mobile" autocomplete="tel" aria-label="Your mobile" value="' + esc(settings.mobile) + '">' +
-      '</div></details>' +
+      '</div></details></div><div class="col col-right">' +
       '<button class="callnow" data-act="now">📞 Call now</button>' +
       '<div class="caption">Add a reason first if you want it on the receipt — or just call.</div>' +
       '<div class="label">Or ring later — no holding, no voicemail</div>' +
@@ -420,7 +423,7 @@
       '<div class="err" data-err role="alert"></div>' +
       '<div class="foot"><span class="receipt-note">Either way, you get a text receipt.</span>' +
       '<button class="justdial" data-act="just-dial">Just dial →</button></div>' +
-      '</div>' +
+      '</div></div>' +
       '<div data-view="receipt" hidden></div>' +
       '</div>';
     shadow.appendChild(backdrop);
@@ -604,6 +607,10 @@
           '<button class="btn" data-act="copy-link" data-url="' + esc(callerUrl) + '">Copy link</button></div>'
         : '';
       view.innerHTML =
+        '<div class="head"><div class="title">' +
+        '<div class="num">' + esc(parsed.display) + '</div>' +
+        '<div class="sub">' + esc(cleanLbl ? cleanLbl + ' · ' : '') + esc(location.hostname) + '</div>' +
+        '</div><button class="close" data-act="close" aria-label="Close">✕</button></div>' +
         '<div class="success"><span class="check" aria-hidden="true">✓</span>' +
         '<div class="success-text"><div class="success-title">' + esc(title) + '</div>' +
         '<div class="success-sub">' + esc(sub) + '</div></div>' +
