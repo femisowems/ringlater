@@ -69,7 +69,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.6.1.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.7.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -96,6 +96,15 @@ RingLater popup instead of the phone app. Also try:
 - Selecting any number, right-clicking, and choosing
   **“RingLater this number.”**
 - The **Test popup** button in the toolbar popup.
+- The **Side panel** button (or set Options → Toolbar button opens →
+  Side panel): quick-schedule the number detected on the current page,
+  with the queue and receipts staying open beside it.
+- Receipts in the toolbar/side panel are compact rows — search, filter
+  All/Upcoming/Past, tap to expand proof/note with Open manage / Call /
+  Copy / Text / Cancel. Raw manage-token URLs are never displayed;
+  they live behind the buttons (copied/texted texts keep the full link).
+- Reminder notifications carry **Call now** and **Snooze 10 min**
+  buttons.
 
 ## Updating
 
@@ -140,7 +149,7 @@ permission: GitHub's API allows the cross-origin read. Bugs and ideas:
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.6.1)
+## Honest limits (v0.7.0)
 
 - **The extension cannot send SMS by itself.** It creates the receipt texts
   (with manage links when hosted creation succeeds), lets you copy them or

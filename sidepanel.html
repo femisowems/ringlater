@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RingLater side panel</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body class="side">
+<header>
+  <img src="icons/icon48.png" alt="" width="40" height="40">
+  <div class="grow">
+    <h1>Ring<span class="later">Later</span></h1>
+    <p>Tap a number. Pick when it rings.</p>
+  </div>
+  <label class="switch" title="Intercept phone-number clicks">
+    <input type="checkbox" id="enabled" aria-label="Intercept phone-number clicks">
+    <span></span>
+  </label>
+</header>
+
+<main>
+  <section aria-labelledby="quick-h">
+    <h2 id="quick-h">Quick schedule</h2>
+    <div class="card">
+      <label class="field" for="quick-number" style="margin-top:0">Phone number
+        <small id="quick-detect-status">Checking this page for a number…</small>
+      </label>
+      <input type="tel" id="quick-number" placeholder="e.g. (403) 555-0148" autocomplete="off">
+      <div class="tiles">
+        <a class="btn primary" id="quick-call" href="#">Call now</a>
+        <button data-quick="15">In 15<span class="tile-when" data-quick-when="15"></span></button>
+        <button data-quick="30">In 30<span class="tile-when" data-quick-when="30"></span></button>
+        <button data-quick="60">In 1 hr<span class="tile-when" data-quick-when="60"></span></button>
+      </div>
+      <p class="meta" id="quick-status" role="status"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="upcoming-h">
+    <h2 id="upcoming-h">Upcoming calls</h2>
+    <div id="upcoming"></div>
+  </section>
+
+  <section aria-labelledby="update-h">
+    <h2 id="update-h" class="sr-only">Updates</h2>
+    <div id="update" class="update-line">
+      <span class="update-text"><b id="version">RingLater</b> <span id="update-badge" class="pill pill-teal" hidden></span><br>
+      <span class="meta" id="update-status" role="status">Not checked yet.</span></span>
+      <button id="check-update" class="small">Check</button>
+      <a class="btn primary small" id="download-update" href="https://github.com/femisowems/ringlater/releases/latest" target="_blank" rel="noopener" hidden>Download update</a>
+    </div>
+    <div class="meta update-steps" id="update-steps" hidden>Then unzip over the same folder and tap <b>Reload</b> at <b>chrome://extensions</b>.</div>
+  </section>
+
+  <section aria-labelledby="history-h">
+    <h2 id="history-h">Receipts</h2>
+    <input type="search" id="receipt-search" placeholder="Search number, place, reason, ref…" aria-label="Search receipts">
+    <div class="chips" role="group" aria-label="Filter receipts">
+      <button class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" data-filter="upcoming" aria-pressed="false">Upcoming</button>
+      <button class="chip" data-filter="past" aria-pressed="false">Past</button>
+    </div>
+    <div id="history"></div>
+  </section>
+</main>
+
+<footer>
+  <button id="test" class="primary">Test popup</button>
+  <button id="options">Options</button>
+</footer>
+<p class="note" id="status" role="status"></p>
+<div class="row" id="reload-row" hidden style="padding:0 16px 13px;margin:0"><button id="reload-tab">Reload this tab</button></div>
+
+<script src="lib.js"></script>
+<script src="queue.js"></script>
+</body>
+</html>

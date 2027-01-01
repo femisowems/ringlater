@@ -209,7 +209,7 @@ check('update response: available / current / error', () => {
 check('popup layout: fixed width, no viewport cap', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'popup.css'), 'utf8');
   assert(!css.includes('max-width:100vw'), 'no 100vw cap on popup body');
-  assert(css.includes('html,body{width:360px}'), 'explicit 360px popup width');
+  assert(css.includes('html,body{width:384px}'), 'explicit 384px popup width');
   assert(css.includes('.switch{position:relative;flex:none;width:48px'), 'toggle fixed size');
   const st = Lib.interpretUpdateResponse(404, null, '0.2.1', 1);
   assert(st.message.length <= 90, 'feed-failure status copy stays short');
@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.6.1');
+  assert.strictEqual(manifest.version, '0.7.0');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -293,7 +293,7 @@ check('v0.4.0 wiring: logo, revive, manifest', () => {
     assert.strictEqual(png.readUInt32BE(16), size, 'icon' + size + ' width');
     assert.strictEqual(png.readUInt32BE(20), size, 'icon' + size + ' height');
   }
-  const popup = fs.readFileSync(path.join(__dirname, '..', 'popup.js'), 'utf8');
+  const popup = fs.readFileSync(path.join(__dirname, '..', 'queue.js'), 'utf8');
   assert(popup.includes('executeScript') && popup.includes('reload-tab'), 'tab revive + fallback');
   const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
   assert(bg.includes('reconcileScheduled') && bg.includes('sendToTab'), 'startup reconcile + revive');
@@ -465,6 +465,47 @@ check('v0.6.1 receipt Back button preserves + replaces', () => {
   assert(content.includes("act === 'back'"), 'back action');
   assert(content.includes('state.lastReceipt ? state.lastReceipt.id'), 'resubmit reuses id (no duplicate)');
   assert(content.includes('state.lastReceipt ? state.lastReceipt.ref'), 'resubmit reuses ref');
+});
+
+
+check('v0.7.0 revamp A: compact receipts, collapsing updates', () => {
+  const q = fs.readFileSync(path.join(__dirname, '..', 'queue.js'), 'utf8');
+  assert(q.includes('stripManage'), 'raw token URLs stripped from display');
+  assert(q.includes('data-filter') || q.includes("'[data-filter]'"), 'filter chips wired');
+  assert(q.includes('receipt-search'), 'search wired');
+  assert(q.includes('Open manage') && q.includes('Copy link') && q.includes('Cancel call'), 'receipt actions');
+  assert(q.includes("updateEl.classList.toggle('expanded', attention)"), 'updates collapse until attention');
+  assert(q.includes("'Up to date.'"), 'quiet up-to-date line');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'popup.css'), 'utf8');
+  assert(css.includes('.num{font-weight:700;font-size:15.5px;white-space:nowrap}'), 'numbers never wrap');
+  assert(css.includes('width:384px'), 'toolbar width');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'popup.html'), 'utf8');
+  assert(html.includes('id="side-panel"') && html.includes('queue.js'), 'side panel button + shared queue');
+});
+
+check('v0.7.0 side panel: manifest, quick-schedule, toolbar choice', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert(manifest.permissions.includes('sidePanel'), 'sidePanel permission');
+  assert.strictEqual(manifest.side_panel.default_path, 'sidepanel.html');
+  const side = fs.readFileSync(path.join(__dirname, '..', 'sidepanel.html'), 'utf8');
+  assert(side.includes('quick-number') && side.includes('data-quick="15"') && side.includes('queue.js'), 'quick schedule UI');
+  const q = fs.readFileSync(path.join(__dirname, '..', 'queue.js'), 'utf8');
+  assert(q.includes('RL_FIRST_NUMBER') && q.includes('chrome.sidePanel.open'), 'detect + open wiring');
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('RL_FIRST_NUMBER') && content.includes('findPhoneNumbers'), 'content detects first number');
+  const options = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(options.includes('Toolbar button opens') && options.includes('toolbar-sidepanel'), 'options choice');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes('setPanelBehavior') && bg.includes('openPanelOnActionClick'), 'panel behavior applied');
+  assert(bg.includes("toolbarAction: 'popup'"), 'default stays popup');
+});
+
+check('v0.7.0 notification buttons: call + snooze 10', () => {
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes("buttons: [{ title: 'Call now' }, { title: 'Snooze 10 min' }]"), 'buttons on reminders');
+  assert(bg.includes('onButtonClicked'), 'button handler');
+  assert(bg.includes('Date.now() + 10 * 60000'), 'snooze 10 minutes');
+  assert(bg.includes("chrome.tabs.create({ url: 'tel:' + item.number })"), 'call button dials');
 });
 
 console.log(`\n${passed} checks passed`);

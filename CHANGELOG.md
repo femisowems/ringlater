@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0 — 2027-01-01
+
+- **Whole-extension revamp, Direction A · Compact Modern Evolved.**
+  Toolbar popup, side panel, Options, tap popup, and receipt screen
+  share one polished teal system; all behaviour preserved (desktop
+  two-column / mobile sheet, Book quick picks + calendar panel, Back).
+- **Side panel (new).** Chrome side panel beside the page:
+  quick-schedule the number detected on the current tab (or type one)
+  with Call now / In 15 / In 30 / In 1 hr, upcoming queue, receipts,
+  settings shortcuts. Open it from the popup's **Side panel** button,
+  or make it the toolbar click in Options (**Toolbar button opens:
+  Popup / Side panel**, default Popup).
+- **Receipts, compact.** Search + All/Upcoming/Past filters, one-line
+  rows (number never wraps, status pill, ref chip), tap to expand
+  Your proof / Note for them tabs with Open manage, Call, Copy,
+  Text it to them, Copy link, Cancel call. Raw manage-token URLs are
+  no longer displayed — buttons instead (copied/texted texts keep the
+  full link).
+- **Updates collapse** to one quiet line ("Up to date · Check") and
+  only expand with Download + steps when an update (or a failed
+  check) needs attention.
+- **Reminder notification buttons:** Call now and Snooze 10 min
+  (moves the call, its alarms, and its receipt); dismiss as usual.
+
 ## 0.6.1 — 2027-01-01
 
 - **Book date/time picker actually opens.** In some Chrome builds the

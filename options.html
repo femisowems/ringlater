@@ -23,6 +23,19 @@
     Emergency numbers (911, 112, …) always dial directly.</span>
   </label>
 
+  <label class="field">Toolbar button opens
+    <small>Choose what clicking the RingLater toolbar icon does. The side
+    panel stays open beside the page with quick-schedule, queue, and
+    receipts; the popup is the compact dropdown. Either way, the other
+    is one tap away (Side panel button in the popup).</small>
+  </label>
+  <div class="radio-group" role="radiogroup" aria-label="Toolbar button opens">
+    <label class="radio-card"><input type="radio" name="toolbar-action" id="toolbar-popup" value="popup">
+      <span><strong>Popup</strong><small>Compact dropdown (default)</small></span></label>
+    <label class="radio-card"><input type="radio" name="toolbar-action" id="toolbar-sidepanel" value="sidepanel">
+      <span><strong>Side panel</strong><small>Persistent panel beside the page</small></span></label>
+  </div>
+
   <label class="check">
     <input type="checkbox" id="detect-plain">
     <span><strong>Detect plain-text numbers</strong><br>

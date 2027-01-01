@@ -5,7 +5,7 @@
 importScripts('lib.js');
 var Lib = self.RingLaterLib;
 
-var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT };
+var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT, toolbarAction: 'popup' };
 
 function getAll(cb) {
   chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {
@@ -14,6 +14,17 @@ function getAll(cb) {
       receipts: res.receipts || [],
       scheduled: res.scheduled || []
     });
+  });
+}
+
+
+/* Toolbar click opens popup (default) or side panel (Options choice). */
+function applyPanelBehavior() {
+  if (!chrome.sidePanel || !chrome.sidePanel.setPanelBehavior) return;
+  getAll(function (data) {
+    chrome.sidePanel.setPanelBehavior(
+      { openPanelOnActionClick: data.settings.toolbarAction === 'sidepanel' },
+      function () { void chrome.runtime.lastError; });
   });
 }
 
@@ -305,7 +316,8 @@ function reconcileScheduled() {
             type: 'basic', iconUrl: 'icons/icon128.png',
             title: 'RingLater: time to call ' + item.display,
             message: 'This came due while Chrome was closed · ref ' + item.ref,
-            priority: 2, requireInteraction: true
+            priority: 2, requireInteraction: true,
+            buttons: [{ title: 'Call now' }, { title: 'Snooze 10 min' }]
           });
           return Object.assign({}, item, { status: 'due' });
         }
@@ -371,7 +383,8 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
       title: title,
       message: bits.join(' · '),
       priority: 2,
-      requireInteraction: kind === 'due'
+      requireInteraction: kind === 'due',
+      buttons: [{ title: 'Call now' }, { title: 'Snooze 10 min' }]
     });
     if (kind === 'due') {
       chrome.storage.local.set({
@@ -395,8 +408,42 @@ chrome.notifications.onClicked.addListener(function (notificationId) {
   chrome.tabs.create({ url: chrome.runtime.getURL('popup.html?queue=1') });
 });
 
+
+/* Reminder buttons: Call now dials; Snooze 10 min moves the call (and
+   its alarms + receipt) 10 minutes out. Dismiss is the notification's
+   own close. */
+chrome.notifications.onButtonClicked.addListener(function (notificationId, buttonIndex) {
+  var m = notificationId.match(/^rl-note-(?:soon|due)-(.+)$/);
+  if (!m) return;
+  var id = m[1];
+  chrome.notifications.clear(notificationId);
+  getAll(function (data) {
+    var item = data.scheduled.filter(function (s) { return s.id === id; })[0] ||
+      data.receipts.filter(function (r) { return r.id === id; })[0];
+    if (!item) return;
+    if (buttonIndex === 0) {
+      chrome.tabs.create({ url: 'tel:' + item.number });
+      return;
+    }
+    var when = Date.now() + 10 * 60000;
+    clearAlarmsFor(id);
+    var moved = Object.assign({}, item, { scheduledFor: when, status: 'scheduled' });
+    setAlarmsFor(moved);
+    chrome.storage.local.set({
+      scheduled: [moved].concat(data.scheduled.filter(function (s) { return s.id !== id; })),
+      receipts: data.receipts.map(function (r) {
+        return r.id === id ? Object.assign({}, r, { scheduledFor: when, status: 'scheduled' }) : r;
+      })
+    });
+    chrome.notifications.create('rl-snoozed-' + id, {
+      type: 'basic', iconUrl: 'icons/icon128.png', title: 'RingLater: snoozed',
+      message: 'Call to ' + item.display + ' moved 10 minutes · ref ' + item.ref
+    });
+  });
+});
+
 chrome.storage.onChanged.addListener(function (changes, area) {
-  if (area === 'local' && changes.settings) ensureUpdateAlarm();
+  if (area === 'local' && changes.settings) { ensureUpdateAlarm(); applyPanelBehavior(); }
 });
 
 function ensureContextMenu() {
@@ -411,11 +458,13 @@ function ensureContextMenu() {
 chrome.runtime.onInstalled.addListener(function () {
   ensureContextMenu();
   ensureUpdateAlarm();
+  applyPanelBehavior();
   reconcileScheduled();
 });
 chrome.runtime.onStartup.addListener(function () {
   ensureContextMenu();
   ensureUpdateAlarm();
+  applyPanelBehavior();
   reconcileScheduled();
 });
 

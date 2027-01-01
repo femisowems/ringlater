@@ -41,12 +41,16 @@
     "notifications",
     "contextMenus",
     "scripting",
-    "activeTab"
+    "activeTab",
+    "sidePanel"
   ],
-  "version": "0.6.1",
+  "version": "0.7.0",
   "optional_host_permissions": [
     "https://*/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
-  ]
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
 }

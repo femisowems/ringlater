@@ -10,7 +10,9 @@
     webhook: document.getElementById('webhook'),
     autoUpdate: document.getElementById('auto-update'),
     hostedLinks: document.getElementById('hosted-links'),
-    hostedEndpoint: document.getElementById('hosted-endpoint')
+    hostedEndpoint: document.getElementById('hosted-endpoint'),
+    toolbarPopup: document.getElementById('toolbar-popup'),
+    toolbarSidepanel: document.getElementById('toolbar-sidepanel')
   };
   var version = chrome.runtime.getManifest().version;
   document.getElementById('version-line').textContent = 'Installed version: v' + version;
@@ -57,6 +59,8 @@
     fields.autoUpdate.checked = s.autoUpdateCheck !== false;
     fields.hostedLinks.checked = s.hostedLinks !== false;
     fields.hostedEndpoint.value = s.hostedEndpoint || Lib.HOSTED_DEFAULT_ENDPOINT;
+    fields.toolbarSidepanel.checked = s.toolbarAction === 'sidepanel';
+    fields.toolbarPopup.checked = s.toolbarAction !== 'sidepanel';
   });
 
   document.getElementById('save').addEventListener('click', function () {
@@ -87,7 +91,8 @@
       mobile: fields.mobile.value.trim(),
       excludedHosts: Lib.parseExcluded(fields.excluded.value),
       webhookUrl: webhook,
-      autoUpdateCheck: fields.autoUpdate.checked
+      autoUpdateCheck: fields.autoUpdate.checked,
+      toolbarAction: fields.toolbarSidepanel.checked ? 'sidepanel' : 'popup'
     };
     function save() {
       chrome.storage.local.set({ settings: settings }, function () {

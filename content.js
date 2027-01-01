@@ -243,8 +243,27 @@
     openPopup(parsed, anchor.textContent.trim());
   }, true);
 
-  chrome.runtime.onMessage.addListener(function (msg) {
+  chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     if (!msg) return;
+    if (msg.type === 'RL_FIRST_NUMBER') {
+      /* Side panel quick-schedule: first tel: link, else first plain-text
+         number on the page. Emergency/service numbers are skipped. */
+      var found = null, label = '';
+      var anchors = document.querySelectorAll('a[href^="tel:" i]');
+      for (var i = 0; i < anchors.length && !found; i++) {
+        var p = Lib.parseTel(anchors[i].getAttribute('href'));
+        if (p && !p.emergency) { found = p; label = anchors[i].textContent.trim(); }
+      }
+      if (!found && document.body) {
+        var hits = Lib.findPhoneNumbers(document.body.innerText || '');
+        if (hits.length) found = Lib.parseTel(hits[0].raw);
+      }
+      sendResponse(found ? {
+        number: found.number, display: found.display,
+        label: Lib.cleanLabel(label, found.display), host: location.hostname
+      } : null);
+      return;
+    }
     if (msg.type === 'RL_OPEN') {
       var parsed = Lib.parseTel(msg.number);
       if (parsed && !parsed.emergency) openPopup(parsed, msg.label || '');
