@@ -8,7 +8,7 @@
   window.__ringLaterInjected = true;
 
   var Lib = window.RingLaterLib;
-  var settings = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', detectPlainText: true };
+  var settings = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT };
   var hostEl = null;
   var lastFocus = null;
 
@@ -340,6 +340,9 @@
     '.btn{min-height:48px;border-radius:12px;border:1px solid #cfddd8;background:#fff;font-size:14.5px;font-weight:600;cursor:pointer;color:#14201d;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}',
     '.btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}',
     '.honest{font-size:12.5px;color:#5b6f6a;line-height:1.45;margin-top:11px}',
+    '.hosted-status{font-size:13px;line-height:1.45;margin-top:11px;border-radius:12px;padding:9px 12px;background:#eef6f3;color:#1d5c4d}',
+    '.hosted-status.warn{background:#fdf3e7;color:#7a4a12}',
+    '.manage-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
     '.receipt-mode .status{display:none}',
     '.receipt-mode .num{font-size:16px;color:#33473f}',
     '.success{display:flex;align-items:center;gap:11px;margin-top:12px}',
@@ -364,6 +367,7 @@
     lastFocus = document.activeElement;
     var now = Date.now();
     var state = { reason: '', parsed: parsed };
+    var cleanLbl = Lib.cleanLabel(label, parsed.display);
 
     hostEl = document.createElement('div');
     hostEl.id = 'ringlater-host';
@@ -379,7 +383,7 @@
       '<div class="grab" aria-hidden="true"></div>' +
       '<div class="head"><div class="title">' +
       '<div class="num" id="rl-num">' + esc(parsed.display) + '</div>' +
-      '<div class="sub">' + esc(label && label !== parsed.display ? label + ' · ' : '') + esc(location.hostname) + '</div>' +
+      '<div class="sub">' + esc(cleanLbl ? cleanLbl + ' · ' : '') + esc(location.hostname) + '</div>' +
       '</div><button class="close" data-act="close" aria-label="Close">✕</button></div>' +
       '<div class="status"><span class="dot"></span><span>Popup first — your phone app only opens if you pick Call now.</span></div>' +
       '<div data-view="main">' +
@@ -483,6 +487,7 @@
       var seg = e.target.closest('[data-seg]');
       if (seg && receiptTextsCache) {
         var which = seg.getAttribute('data-seg');
+        receiptSeg = which;
         shadow.querySelectorAll('[data-seg]').forEach(function (b) {
           b.setAttribute('aria-selected', String(b === seg));
         });
@@ -527,6 +532,7 @@
         submit('book', when);
       }
       else if (act === 'copy') copyReceipt(btn);
+      else if (act === 'copy-link') copyText(btn, btn.getAttribute('data-url') || '');
     });
 
     function dial(p) { window.location.href = 'tel:' + p.number; }
@@ -542,6 +548,7 @@
         number: parsed.number,
         display: parsed.display,
         host: location.hostname,
+        label: cleanLbl,
         pageTitle: document.title || '',
         pageUrl: location.href,
         reason: state.reason,
@@ -550,17 +557,29 @@
         mobile: field('mobile').value.trim(),
         status: choice === 'now' ? 'called' : 'scheduled'
       };
+      var hostedOn = settings.hostedLinks !== false;
+      showReceipt(receipt, hostedOn ? 'pending' : 'off');
       try {
-        chrome.runtime.sendMessage({ type: 'RL_SAVE', receipt: receipt }, function () {
-          void chrome.runtime.lastError; // receipt still shows locally if SW is asleep
+        chrome.runtime.sendMessage({ type: 'RL_SAVE', receipt: receipt }, function (res) {
+          if (chrome.runtime.lastError || !res || !res.hosted) {
+            if (hostedOn) showReceipt(receipt, 'unavailable');
+            return;
+          }
+          if (res.hosted.status === 'ready') {
+            receipt.manageUrl = res.hosted.manageUrl;
+            receipt.callerManageUrl = res.hosted.callerManageUrl;
+            showReceipt(receipt, 'ready');
+          } else if (hostedOn) {
+            showReceipt(receipt, res.hosted.status === 'off' ? 'off' : 'unavailable');
+          }
         });
-      } catch (e) { /* show receipt anyway */ }
-      showReceipt(receipt);
+      } catch (e) { if (hostedOn) showReceipt(receipt, 'unavailable'); }
       if (choice === 'now') setTimeout(function () { dial(parsed); }, 350);
     }
 
     var receiptTextsCache = null;
-    function showReceipt(receipt) {
+    var receiptSeg = 'caller';
+    function showReceipt(receipt, hostedState) {
       var texts = Lib.receiptTexts(receipt);
       receiptTextsCache = texts;
       shadow.querySelector('[data-view="main"]').hidden = true;
@@ -574,28 +593,41 @@
         ? 'Receipt saved — your phone app is opening.'
         : new Date(receipt.scheduledFor).toLocaleDateString(undefined,
             { weekday: 'short', month: 'short', day: 'numeric' }) + ' · reminder 5 min before';
+      var hostedLine = '';
+      if (hostedState === 'pending') hostedLine = '<div class="hosted-status" role="status">Creating your manage link…</div>';
+      else if (hostedState === 'ready') hostedLine = '<div class="hosted-status" role="status">Manage link ready — either side can confirm, reschedule, cancel or edit from their end.</div>';
+      else if (hostedState === 'unavailable') hostedLine = '<div class="hosted-status warn" role="status">Manage link unavailable right now — your local receipt is saved and the texts work without it.</div>';
+      else if (hostedState === 'off') hostedLine = '<div class="hosted-status warn" role="status">Hosted manage links are off in Options — local receipt only.</div>';
+      var callerUrl = Lib.safeManageUrl(receipt.callerManageUrl);
+      var manageActions = callerUrl
+        ? '<div class="manage-actions"><a class="btn" href="' + esc(callerUrl) + '" target="_blank" rel="noopener">Open manage page</a>' +
+          '<button class="btn" data-act="copy-link" data-url="' + esc(callerUrl) + '">Copy link</button></div>'
+        : '';
       view.innerHTML =
         '<div class="success"><span class="check" aria-hidden="true">✓</span>' +
         '<div class="success-text"><div class="success-title">' + esc(title) + '</div>' +
         '<div class="success-sub">' + esc(sub) + '</div></div>' +
         '<span class="refchip">' + esc(receipt.ref) + '</span></div>' +
+        hostedLine +
         '<div class="segmented" role="tablist" aria-label="Receipt text">' +
-        '<button role="tab" aria-selected="true" data-seg="caller">Your proof</button>' +
-        '<button role="tab" aria-selected="false" data-seg="recipient">Note for them</button></div>' +
-        '<div class="sms" role="tabpanel" data-receipt-text>' + esc(texts.caller) + '</div>' +
+        '<button role="tab" aria-selected="' + String(receiptSeg === 'caller') + '" data-seg="caller">Your proof</button>' +
+        '<button role="tab" aria-selected="' + String(receiptSeg === 'recipient') + '" data-seg="recipient">Note for them</button></div>' +
+        '<div class="sms" role="tabpanel" data-receipt-text>' + esc(texts[receiptSeg]) + '</div>' +
         '<div class="actions">' +
-        '<button class="btn" data-act="copy">Copy proof</button>' +
-        '<a class="btn" href="' + smsHref + '">Text it to them</a></div>' +
+        '<button class="btn" data-act="copy">' + (receiptSeg === 'caller' ? 'Copy proof' : 'Copy note') + '</button>' +
+        '<a class="btn" href="' + smsHref + '">Text it to them</a></div>' + manageActions +
         '<button class="done" data-act="close">Done</button>' +
         (isNow ? '' : '<button class="quiet" data-act="just-dial">Call now instead</button>') +
-        '<div class="honest">RingLater can’t send SMS itself — “Text it” opens your messaging app; webhook option in Options.</div>';
-      view.dataset.copyText = texts.caller;
+        '<div class="honest">RingLater can’t send SMS itself — “Text it” opens your messaging app with the note (and manage link, when ready) prefilled.</div>';
+      view.dataset.copyText = texts[receiptSeg];
       var done = view.querySelector('[data-act="close"]');
-      if (done) done.focus();
+      if (done && hostedState !== 'ready' && hostedState !== 'unavailable') done.focus();
     }
 
     function copyReceipt(btn) {
-      var text = shadow.querySelector('[data-view="receipt"]').dataset.copyText || '';
+      copyText(btn, shadow.querySelector('[data-view="receipt"]').dataset.copyText || '');
+    }
+    function copyText(btn, text) {
       var label = btn.textContent; function done() { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = label; }, 1600); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, function () { fallback(); });

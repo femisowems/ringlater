@@ -1,11 +1,11 @@
 /* RingLater background service worker: storage, alarms, notifications,
-   context menu, optional webhook, update checker. Network calls only for
-   a user-set webhook and the update check (daily if enabled, or manual;
-   sends no user data). */
+   context menu, hosted manage links, optional webhook, update checker.
+   Network calls only for hosted receipts (toggle in Options), a user-set
+   webhook, and the update check (daily if enabled, or manual). */
 importScripts('lib.js');
 var Lib = self.RingLaterLib;
 
-var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true };
+var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT };
 
 function getAll(cb) {
   chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {
@@ -51,6 +51,7 @@ function sanitizeReceipt(r) {
     number: number,
     display: str(r.display, 40) || number,
     host: str(r.host, 253),
+    label: Lib.cleanLabel(str(r.label, 200), str(r.display, 40)),
     pageTitle: str(r.pageTitle, 200),
     pageUrl: str(r.pageUrl, 500),
     reason: Lib.REASONS.indexOf(r.reason) !== -1 ? r.reason : '',
@@ -75,9 +76,74 @@ function saveReceipt(receipt, sendResponse) {
       setAlarmsFor(receipt);
     }
     chrome.storage.local.set({ receipts: receipts, scheduled: scheduled }, function () {
-      maybeWebhook(data.settings, receipt);
-      sendResponse({ ok: true });
+      maybeHosted(data.settings, receipt, function (hosted) {
+        if (hosted.status === 'ready') {
+          receipt.manageUrl = hosted.manageUrl;
+          receipt.callerManageUrl = hosted.callerManageUrl;
+        }
+        receipt.hostedStatus = hosted.status;
+        /* Persist links with the receipt so the queue keeps them. */
+        getAll(function (fresh) {
+          chrome.storage.local.set({
+            receipts: fresh.receipts.map(function (r) {
+              return r.id === receipt.id ? Object.assign({}, r, {
+                manageUrl: receipt.manageUrl || '', callerManageUrl: receipt.callerManageUrl || '',
+                hostedStatus: hosted.status }) : r;
+            }),
+            scheduled: fresh.scheduled.map(function (s) {
+              return s.id === receipt.id ? Object.assign({}, s, {
+                manageUrl: receipt.manageUrl || '', callerManageUrl: receipt.callerManageUrl || '',
+                hostedStatus: hosted.status }) : s;
+            })
+          }, function () {
+            maybeWebhook(data.settings, receipt);
+            sendResponse({ ok: true, hosted: hosted });
+          });
+        });
+      });
     });
+  });
+}
+
+/* Hosted manage links (v0.5.0): POST the minimum receipt fields to the
+   configured endpoint and get back two private token links (recipient +
+   caller). Any failure — offline, endpoint not deployed yet, bad reply —
+   degrades to the local receipt with no link, honestly reported. The
+   endpoint's CORS allows extension origins; Options also requests the
+   optional per-origin host permission when settings are saved. */
+function maybeHosted(settings, receipt, cb) {
+  if (settings.hostedLinks === false) { cb({ status: 'off' }); return; }
+  var endpoint = Lib.validateHostedEndpoint(settings.hostedEndpoint || Lib.HOSTED_DEFAULT_ENDPOINT);
+  if (!endpoint) { cb({ status: 'unavailable', detail: 'Invalid hosted endpoint in Options.' }); return; }
+  var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+  function done(result) { if (timer) clearTimeout(timer); cb(result); }
+  fetch(endpoint + '/api/receipts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Lib.hostedPayload(receipt)),
+    signal: controller ? controller.signal : undefined
+  }).then(function (res) {
+    if (!res.ok) { done({ status: 'unavailable', detail: 'Hosted endpoint returned HTTP ' + res.status }); return null; }
+    return res.json();
+  }).then(function (json) {
+    if (!json) return;
+    var manageUrl = Lib.safeManageUrl(json.manageUrl);
+    var callerManageUrl = Lib.safeManageUrl(json.callerManageUrl);
+    /* Links must come from the configured endpoint's origin. */
+    try {
+      if (new URL(manageUrl).origin !== new URL(endpoint).origin ||
+          new URL(callerManageUrl).origin !== new URL(endpoint).origin) {
+        done({ status: 'unavailable', detail: 'Hosted endpoint returned unexpected links.' });
+        return;
+      }
+    } catch (e) {
+      done({ status: 'unavailable', detail: 'Hosted endpoint returned unexpected links.' });
+      return;
+    }
+    done({ status: 'ready', manageUrl: manageUrl, callerManageUrl: callerManageUrl });
+  }).catch(function () {
+    done({ status: 'unavailable', detail: 'Could not reach the hosted endpoint.' });
   });
 }
 

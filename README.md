@@ -26,6 +26,24 @@ in the toolbar popup, where you can copy them or open your messaging app with
 the note prefilled (“Text it to them”). The receipt screen shows one text at
 a time behind a [Your proof | Note for them] toggle.
 
+**Manage links (v0.5.0).** When you schedule, book, or call with a note,
+RingLater also creates a private hosted manage page and puts its link in
+both texts (`Manage: https://ringlater.starterdev.com/r/RL-XXXX?t=…`).
+Either side can open their own link — no account — to **confirm,
+reschedule (15/30/60 or book), cancel, or edit** the detail/callback
+number, and the page timeline shows who changed what. Links carry an
+unguessable token (only its hash is stored server-side) and expire
+7 days after the call. Toggle and endpoint live in Options
+(**Hosted manage links**, default endpoint
+`https://ringlater.starterdev.com`); only the minimum fields are sent
+(the two numbers, optional name/label, time, reason/detail — never the
+page URL or browsing data). If the hosted page is unreachable or not yet
+deployed, the receipt screen says so plainly and the local receipt/texts
+work exactly as before, just without a link. The web app lives in
+[`web/`](web/) (Next.js + Prisma/Neon); see `web/README.md` for deploy
+steps. Real SMS *sending* still needs an SMS provider — “Text it to
+them” carries the note and link via your messaging app.
+
 Every SMS scenario across the call lifecycle (creation, confirmation,
 reminders, reschedule/cancel, outcomes, expiry, compliance, owner alerts)
 is mapped in [docs/SMS-TEMPLATES.md](docs/SMS-TEMPLATES.md), with the MVP
@@ -37,7 +55,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.4.3.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.5.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.
@@ -95,21 +113,32 @@ permission: GitHub's API allows the cross-origin read. Bugs and ideas:
 
 ## Privacy
 
-- **Local only.** Settings, scheduled calls, and receipts are stored in
+- **Local first.** Settings, scheduled calls, and receipts are stored in
   `chrome.storage.local` on your machine. No account, no analytics, no
-  tracking. The only default network call is the daily update check above
-  (a plain version lookup, no user data; can be turned off in Options).
+  tracking. Network calls: the daily update check above (plain version
+  lookup, no user data; toggle in Options) and, when **Hosted manage
+  links** is on (default), one POST per receipt to the configured
+  endpoint with the minimum fields listed above. Turn hosted links off
+  in Options to keep receipts entirely local.
 - **Optional webhook (off by default).** If you set a webhook URL in Options,
   each receipt is POSTed as JSON to *your* endpoint (HTTPS required;
   HTTP allowed only for localhost). Chrome asks permission for that one
   origin when you save it — the extension holds no broad host access. That is the hook a
   backend could use to actually send SMS to both parties.
 
-## Honest limits (v0.4.3)
+## Honest limits (v0.5.0)
 
-- **The extension cannot send SMS by itself.** It creates the receipt texts,
-  lets you copy them or open your messaging app with one prefilled, and can
-  POST them to your webhook. Real two-party SMS needs a backend service.
+- **The extension cannot send SMS by itself.** It creates the receipt texts
+  (with manage links when hosted creation succeeds), lets you copy them or
+  open your messaging app with one prefilled, and can POST them to your
+  webhook. Automatic two-party SMS sending needs an SMS provider on the
+  hosted backend (not yet connected).
+- **Manage links need the hosted page deployed.** Until
+  `ringlater.starterdev.com` is live (see `web/README.md`), link creation
+  fails gracefully: the receipt screen reports “Manage link unavailable”
+  and everything else works locally. Reschedule/cancel on the manage page
+  updates the hosted receipt and timeline; it does not yet move the
+  extension's local reminder (queue sync is future work).
 - **Plain-text detection is conservative.** Clear shapes match —
   `(403) 555-0148`, `403-555-0148`, `+1…`, grouped international — while
   dates, times, prices, order/tracking strings, card-like groups, 7-digit
@@ -144,7 +173,7 @@ permission: GitHub's API allows the cross-origin read. Bugs and ideas:
 | `contextMenus` | “RingLater this number” on selected text/links. |
 | `scripting` + `activeTab` | Revive the current tab on demand (Test popup / right-click) when it was opened before install/update and its script is orphaned. `activeTab` is granted by your click and covers only that tab, only then — no standing access to all tabs. |
 | Content script on all sites | Must run on any website to catch phone-number clicks before the phone app opens. It listens for clicks on `tel:` links and scans visible page text locally for phone-number shapes to underline (plain-text detection, toggle in Options). Nothing it reads leaves your machine. Excluded sites and the on/off toggle are in Options. |
-| Optional host access (one origin) | Only requested if you set a webhook, and only for that webhook's origin, so receipts can be POSTed to it. |
+| Optional host access (configured origins) | Requested on Options save, only for the hosted-receipts endpoint origin (when hosted links are on) and/or your webhook origin, so receipts can be POSTed there. No broad host access. |
 | Update check (no permission) | Daily/manual version lookup against GitHub Releases; the API's CORS headers allow it without host access. No user data sent. |
 
 ## Next: Mac, iOS & Android
@@ -170,9 +199,11 @@ Vanilla JS/CSS, Manifest V3, no build step.
 - `manifest.json` — extension manifest
 - `lib.js` — shared logic (number parsing, receipts, alarm planning, update-check parsing)
 - `content.js` — Shadow-DOM popup injected into pages
-- `background.js` — service worker: storage, alarms, notifications, menu, webhook
+- `background.js` — service worker: storage, alarms, notifications, menu, hosted links, webhook
 - `popup.html` / `popup.js` — toolbar popup (queue + receipts)
 - `options.html` / `options.js` — settings
+- `web/` — hosted receipt pages (Next.js + Prisma/Neon): manage links,
+  confirm/reschedule/cancel/edit either end; deploy notes in `web/README.md`
 - `assets/` — Compact Modern logo (`logo.svg`) and README banner
 - `test.html` — manual test page with sample numbers
 - `tests/smoke.test.js` — Node smoke tests for the shared logic

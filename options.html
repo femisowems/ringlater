@@ -11,7 +11,7 @@
   <img src="icons/icon48.png" alt="" width="40" height="40">
   <div class="grow">
     <h1>Ring<span class="later">Later</span> options</h1>
-    <p>Everything is stored locally in your browser. No account, no tracking.</p>
+    <p>Settings and receipts are stored locally. No account, no tracking. Hosted manage links (below) are the one opt-out network feature.</p>
   </div>
 </header>
 
@@ -49,6 +49,25 @@
     Subdomains are included (example.com also covers www.example.com).</small>
   </label>
   <textarea id="excluded" placeholder="example.com&#10;intranet.local"></textarea>
+
+  <label class="check">
+    <input type="checkbox" id="hosted-links">
+    <span><strong>Hosted manage links</strong><br>
+    When you schedule, book, or call with a note, RingLater creates a
+    private manage page and puts its link in both texts, so either side
+    can confirm, reschedule, cancel, or edit from their end — no account
+    needed. Only the minimum fields are sent: the two numbers, your name
+    and the site label if provided, the time, and the reason/detail.
+    Links carry an unguessable token and expire 7 days after the call.
+    Turn this off to keep receipts local-only. If the hosted page is
+    unreachable, the local receipt still works, just without a link.</span>
+  </label>
+
+  <label class="field" for="hosted-endpoint">Hosted receipts endpoint
+    <small>Where manage pages are created (HTTPS; HTTP only for localhost).
+    Chrome asks permission for this one origin when you save.</small>
+  </label>
+  <input type="url" id="hosted-endpoint" placeholder="https://ringlater.starterdev.com">
 
   <label class="field" for="webhook">Receipt webhook URL (optional)
     <small>Off by default. If set, each receipt is POSTed as JSON (HTTPS; HTTP only for localhost) to your own

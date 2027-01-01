@@ -8,7 +8,9 @@
     mobile: document.getElementById('mobile'),
     excluded: document.getElementById('excluded'),
     webhook: document.getElementById('webhook'),
-    autoUpdate: document.getElementById('auto-update')
+    autoUpdate: document.getElementById('auto-update'),
+    hostedLinks: document.getElementById('hosted-links'),
+    hostedEndpoint: document.getElementById('hosted-endpoint')
   };
   var version = chrome.runtime.getManifest().version;
   document.getElementById('version-line').textContent = 'Installed version: v' + version;
@@ -53,6 +55,8 @@
     fields.excluded.value = (s.excludedHosts || []).join('\n');
     fields.webhook.value = s.webhookUrl || '';
     fields.autoUpdate.checked = s.autoUpdateCheck !== false;
+    fields.hostedLinks.checked = s.hostedLinks !== false;
+    fields.hostedEndpoint.value = s.hostedEndpoint || Lib.HOSTED_DEFAULT_ENDPOINT;
   });
 
   document.getElementById('save').addEventListener('click', function () {
@@ -69,7 +73,14 @@
       }
       webhookOrigin = parsedUrl.origin;
     }
+    var hostedEndpoint = Lib.validateHostedEndpoint(fields.hostedEndpoint.value);
+    if (fields.hostedLinks.checked && !hostedEndpoint) {
+      savedEl.textContent = 'Hosted endpoint must be an https:// URL (http:// only for localhost).';
+      return;
+    }
     var settings = {
+      hostedLinks: fields.hostedLinks.checked,
+      hostedEndpoint: hostedEndpoint || Lib.HOSTED_DEFAULT_ENDPOINT,
       enabled: fields.enabled.checked,
       detectPlainText: fields.detectPlain.checked,
       name: fields.name.value.trim(),
@@ -84,11 +95,17 @@
         setTimeout(function () { savedEl.textContent = ''; }, 2000);
       });
     }
-    if (webhookOrigin && chrome.permissions && chrome.permissions.request) {
-      // Ask only for the one origin the user configured (optional permission).
-      chrome.permissions.request({ origins: [webhookOrigin + '/*'] }, function (granted) {
+    var origins = [];
+    if (webhookOrigin) origins.push(webhookOrigin + '/*');
+    if (settings.hostedLinks) {
+      try { origins.push(new URL(settings.hostedEndpoint).origin + '/*'); } catch (e) { /* validated above */ }
+    }
+    origins = origins.filter(function (o, i) { return origins.indexOf(o) === i; });
+    if (origins.length && chrome.permissions && chrome.permissions.request) {
+      // Ask only for the origins the user configured (optional permission).
+      chrome.permissions.request({ origins: origins }, function (granted) {
         if (!granted) {
-          savedEl.textContent = 'Saved, but Chrome did not grant access to that webhook origin — receipts will not be posted until it is allowed.';
+          savedEl.textContent = 'Saved, but Chrome did not grant access to the configured origin(s) — hosted links/webhook may not work until allowed.';
           chrome.storage.local.set({ settings: settings });
           return;
         }

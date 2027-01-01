@@ -1,0 +1,49 @@
+// RingLater hosted receipts. Status/kind/actor are strings validated in
+// lib/ (same convention as RefReady) so the schema stays portable.
+// Only SHA-256 hashes of manage-link tokens are stored — never raw tokens.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Receipt {
+  id                 String          @id
+  ref                String          @unique // RL-XXXX human reference
+  kind               String // scheduled | call-now
+  status             String // scheduled | confirmed | rescheduled | cancelled
+  callerName         String?
+  callerMobile       String? // callback number
+  recipientNumber    String
+  recipientLabel     String?
+  scheduledFor       DateTime
+  reason             String?
+  detail             String?
+  host               String?
+  cancelReason       String?
+  recipientTokenHash String          @unique
+  callerTokenHash    String          @unique
+  expiresAt          DateTime
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  timeline           TimelineEvent[]
+
+  @@index([expiresAt])
+  @@index([status])
+}
+
+model TimelineEvent {
+  id        String   @id
+  receiptId String
+  actor     String // recipient | caller | system
+  action    String // created | confirm | reschedule | cancel | edit
+  note      String
+  createdAt DateTime @default(now())
+  receipt   Receipt  @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId, createdAt])
+}

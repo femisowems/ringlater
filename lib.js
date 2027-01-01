@@ -14,6 +14,10 @@
      opens the release asset directly, or UPDATE_PAGE_URL as fallback. */
   var UPDATE_FEED_URL = 'https://api.github.com/repos/femisowems/ringlater/releases/latest';
   var UPDATE_PAGE_URL = 'https://github.com/femisowems/ringlater/releases/latest';
+  /* Hosted receipt pages (v0.5.0): manage links either side can use to
+     confirm / reschedule / cancel / edit. Endpoint is user-configurable
+     in Options; this is only the default. */
+  var HOSTED_DEFAULT_ENDPOINT = 'https://ringlater.starterdev.com';
 
   function digitsOf(value) {
     return String(value == null ? '' : value).replace(/[^\d]/g, '');
@@ -210,6 +214,81 @@
     return day + ' at ' + fmtTime(ts);
   }
 
+  /* Clean an anchor's text into a short label for the popup header.
+     Real-world anchors concatenate number + hours with no spaces
+     ("403.569.3325Mon-Sat 8:30-4:30"); strip phone shapes, opening-hours
+     soup, and generic call words. Returns '' when nothing useful is
+     left, so the header falls back to the host alone. */
+  function cleanLabel(label, display) {
+    var s = String(label == null ? '' : label);
+    if (!s.trim()) return '';
+    /* Insert a boundary where digits run into letters and vice versa. */
+    s = s.replace(/(\d)([A-Za-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
+    /* Remove phone-number shapes (dotted/dashed/spaced/+1/international). */
+    var found = findPhoneNumbers(s);
+    for (var i = found.length - 1; i >= 0; i--) {
+      s = s.slice(0, found[i].start) + ' ' + s.slice(found[i].end);
+    }
+    if (display) s = s.split(display).join(' ');
+    /* Opening hours: weekday ranges/names, time ranges, am/pm, open/closed. */
+    s = s.replace(/\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day)?\s*(?:[-–—]|to|through|&|and|,)?\s*(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)?(?:day)?\b/gi, ' ');
+    s = s.replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b/gi, ' ');
+    s = s.replace(/\b\d{1,2}:\d{2}\s*(?:am|pm)?\b/gi, ' ');
+    s = s.replace(/\b(?:open|closed|hours?|call|calling|phone|tel|telephone|contact|us|now|today)\b/gi, ' ');
+    /* Leftover digit groups (bare numbers, extensions) carry no label value. */
+    s = s.replace(/[+()]/g, ' ').replace(/\b\d[\d .-]*\d\b/g, ' ').replace(/\b\d+\b/g, ' ');
+    s = s.replace(/[|•·/\\]+/g, ' ').replace(/\s+/g, ' ')
+      .replace(/^[\s.,;:!?\-–—]+|[\s.,;:!?\-–—]+$/g, '').trim();
+    if (s.replace(/[^A-Za-z]/g, '').length < 3) return '';
+    if (s.length > 48) s = s.slice(0, 47).replace(/\s+\S*$/, '') + '…';
+    return s;
+  }
+
+  /* Hosted endpoint: HTTPS only (HTTP only for localhost dev), no
+     credentials/query/fragment. Returns normalized base or ''. */
+  function validateHostedEndpoint(value) {
+    var raw = String(value == null ? '' : value).trim();
+    if (!raw) return '';
+    var u;
+    try { u = new URL(raw); } catch (e) { return ''; }
+    var localHttp = u.protocol === 'http:' &&
+      (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+    if (u.protocol !== 'https:' && !localHttp) return '';
+    if (u.username || u.password || u.search || u.hash) return '';
+    return (u.origin + u.pathname).replace(/\/+$/, '');
+  }
+  function safeManageUrl(u) {
+    var raw = String(u == null ? '' : u).trim();
+    if (!raw) return '';
+    var parsed;
+    try { parsed = new URL(raw); } catch (e) { return ''; }
+    var localHttp = parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    return (parsed.protocol === 'https:' || localHttp) ? parsed.href : '';
+  }
+  /* Minimum-fields payload for POST /api/receipts. No page URL/title,
+     no browsing data: numbers, optional name/label, time, reason/detail. */
+  function hostedPayload(r) {
+    var mobile = cleanText(r.mobile);
+    var mobileDigits = digitsOf(mobile);
+    var recipient = String(r.number || '').replace(/;ext=\d+$/i, '');
+    var payload = {
+      ref: r.ref,
+      kind: r.choice === 'now' ? 'call-now' : 'scheduled',
+      recipientNumber: recipient,
+      scheduledFor: new Date(r.choice === 'now' ? r.createdAt : r.scheduledFor).toISOString()
+    };
+    if (cleanText(r.name)) payload.callerName = cleanText(r.name).slice(0, 80);
+    if (mobileDigits.length >= 7 && mobileDigits.length <= 15 &&
+        /^\+?[\d\s().-]+$/.test(mobile)) payload.callerMobile = mobile;
+    var label = cleanLabel(r.label, r.display);
+    if (label) payload.recipientLabel = label.slice(0, 80);
+    if (cleanText(r.reason)) payload.reason = cleanText(r.reason).slice(0, 60);
+    if (cleanText(r.detail)) payload.detail = cleanText(r.detail).slice(0, 500);
+    if (r.host) payload.host = String(r.host).slice(0, 253);
+    return payload;
+  }
+
   /* Build the two receipt texts. The extension cannot send SMS by itself;
      these are shown, copyable, and usable via an sms: link or a webhook.
      Voice: friendly, who + callback number first, clear ask, ref last.
@@ -250,6 +329,10 @@
       recipient = intro + fmtWhenAt(r.scheduledFor) + '?' +
         myNumber + reLine + signOff;
     }
+    var recipientManage = safeManageUrl(r.manageUrl);
+    var callerManage = safeManageUrl(r.callerManageUrl);
+    if (recipientManage) recipient += ' Manage: ' + recipientManage;
+    if (callerManage) caller += ' Manage: ' + callerManage;
     return { caller: caller, recipient: recipient };
   }
 
@@ -454,6 +537,11 @@
     fmtWhenAt: fmtWhenAt,
     fmtTime: fmtTime,
     cleanText: cleanText,
+    cleanLabel: cleanLabel,
+    HOSTED_DEFAULT_ENDPOINT: HOSTED_DEFAULT_ENDPOINT,
+    validateHostedEndpoint: validateHostedEndpoint,
+    safeManageUrl: safeManageUrl,
+    hostedPayload: hostedPayload,
     choiceLabel: choiceLabel,
     receiptTexts: receiptTexts,
     isExcluded: isExcluded,

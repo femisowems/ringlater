@@ -4,7 +4,11 @@ Single source of truth for every text message RingLater may need across the
 full call lifecycle. One tracking issue links here; do not split this into
 per-template issues. Templates marked **exists** are live in the extension
 (`lib.js` `receiptTexts`); the rest are drafts for the hosted receipt page /
-web app, where a backend can actually send SMS and host a manage link.
+templates for the hosted receipt page /
+web app. As of v0.5.0 the hosted manage page exists (`web/`): links are
+created by the extension and carried in the note/proof texts; automatic
+SMS *sending* still needs a provider, so change notifications are
+previewed on the manage page rather than texted.
 
 ## Voice rules
 
@@ -16,8 +20,8 @@ web app, where a backend can actually send SMS and host a manage link.
   ≤ 1 segment where possible. Links count toward length — keep
   `{manageUrl}` short.
 - Reference at the end: `Sent with RingLater (ref {ref}).`
-- `{manageUrl}` appears only once the hosted receipt page exists. Never
-  invent a URL in the extension.
+- `{manageUrl}` appears only when hosted creation succeeded (v0.5.0+);
+  the extension never invents a URL — failure omits the link.
 - Times are device-local with no timezone abbreviation (abbreviations are
   ambiguous). Hosted sends should render each side's own timezone and say
   so only when the two sides differ.
@@ -37,7 +41,7 @@ web app, where a backend can actually send SMS and host a manage link.
 | `{when}` | `Thu, Dec 31 at 3:22 PM` (local to the reader) |
 | `{reason}` / `{detail}` | Reason chip + one-line detail, punctuation normalized |
 | `{ref}` | Receipt reference, e.g. `RL-QT7J` |
-| `{manageUrl}` | Hosted receipt page: confirm / reschedule / cancel (web app only) |
+| `{manageUrl}` | Hosted receipt page: confirm / reschedule / cancel / edit (recipient link in note, caller link in proof) |
 | `{newWhen}` / `{oldWhen}` | Reschedule times |
 | `{lateMinutes}` | Running-late amount |
 | `{code}` | Verification code, if ever used |
@@ -53,11 +57,11 @@ today, **mockup** = shown in mockups, **needed** = not built.
 
 | # | Scenario | Trigger | To | Priority | Status | Draft template | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | Scheduled note | Caller picks 15/30/60 | Recipient | MVP | exists | `Hi, it's {callerName}, {callerMobile}. Could we speak {when}? Re: {reason} - {detail}. Sent with RingLater (ref {ref}).` | Add `{manageUrl}` before sign-off once hosted |
-| 2 | Scheduled proof | Caller picks 15/30/60 | Caller | MVP | exists | `RingLater proof (ref {ref}): You scheduled a call to {recipientNumber} for {when}. Re: {reason}. Reminder 5 min before.` | |
-| 3 | Call-now note | Caller picks Call now | Recipient | Later | exists | `Hi, it's {callerName}, {callerMobile} - calling now about {reason}. If we miss each other, please call me back. Sent with RingLater (ref {ref}).` | Only template with missed-call line at creation |
+| 1 | Scheduled note | Caller picks 15/30/60 | Recipient | MVP | exists + manage link (v0.5.0) | `Hi, it's {callerName}, {callerMobile}. Could we speak {when}? Re: {reason} - {detail}. Sent with RingLater (ref {ref}).` | `Manage: {manageUrl}` appended when hosted creation succeeds |
+| 2 | Scheduled proof | Caller picks 15/30/60 | Caller | MVP | exists + caller manage link (v0.5.0) | `RingLater proof (ref {ref}): You scheduled a call to {recipientNumber} for {when}. Re: {reason}. Reminder 5 min before.` | |
+| 3 | Call-now note | Caller picks Call now | Recipient | Later | exists + manage link (v0.5.0) | `Hi, it's {callerName}, {callerMobile} - calling now about {reason}. If we miss each other, please call me back. Sent with RingLater (ref {ref}).` | Only template with missed-call line at creation |
 | 4 | Call-now proof | Caller picks Call now | Caller | Later | exists | `RingLater proof (ref {ref}): You called {recipientNumber} at {when}. Re: {reason}. Keep this as proof of the attempt.` | Attempt only; answered/missed undetectable via tel: |
-| 5 | Booked appointment note | Caller books a slot | Recipient | Later | exists (same as #1) | `Hi, it's {callerName}, {callerMobile}. Could we speak {when}? Re: {reason}. Confirm or pick another time: {manageUrl} (ref {ref}).` | Booked variant adds confirm ask |
+| 5 | Booked appointment note | Caller books a slot | Recipient | Later | exists + manage link (same as #1) | `Hi, it's {callerName}, {callerMobile}. Could we speak {when}? Re: {reason}. Confirm or pick another time: {manageUrl} (ref {ref}).` | Booked variant adds confirm ask |
 | 6 | Booked appointment proof | Caller books a slot | Caller | Later | exists (same as #2) | `RingLater proof (ref {ref}): Booked with {recipientNumber} for {when}. We'll text you when they confirm.` | |
 | 7 | Closed / busy alternative offer | Business closed or busy at tap time | Caller | Later | mockup | `Hi, {businessName} can't take calls right now. Next opening {when} - reply YES and we'll hold it, or pick a time: {manageUrl} (ref {ref}).` | Embed model only; never promise before free |
 
@@ -65,8 +69,8 @@ today, **mockup** = shown in mockups, **needed** = not built.
 
 | # | Scenario | Trigger | To | Priority | Status | Draft template | Notes |
 |---|---|---|---|---|---|---|---|
-| 8 | Recipient confirms | Recipient taps Confirm on manage page | Recipient | MVP | needed | `Confirmed: call with {callerName} {when}. Need to change it? {manageUrl} (ref {ref}).` | Receipt for the confirmer |
-| 9 | Caller notified confirmed | Recipient confirms | Caller | MVP | needed | `Good news - {recipientName} confirmed your call {when}. Re: {reason}. Manage: {manageUrl} (ref {ref}).` | The trust moment of the product |
+| 8 | Recipient confirms | Recipient taps Confirm on manage page | Recipient | MVP | page action live; SMS send needed | `Confirmed: call with {callerName} {when}. Need to change it? {manageUrl} (ref {ref}).` | Receipt for the confirmer |
+| 9 | Caller notified confirmed | Recipient confirms | Caller | MVP | preview on manage page; SMS send needed | `Good news - {recipientName} confirmed your call {when}. Re: {reason}. Manage: {manageUrl} (ref {ref}).` | The trust moment of the product |
 
 ### Reminders
 
@@ -82,12 +86,12 @@ today, **mockup** = shown in mockups, **needed** = not built.
 
 | # | Scenario | Trigger | To | Priority | Status | Draft template | Notes |
 |---|---|---|---|---|---|---|---|
-| 15 | Reschedule by caller | Caller moves the call | Recipient | MVP | needed | `Hi, it's {callerName} - can we move our call to {newWhen} instead of {oldWhen}? Re: {reason}. Confirm: {manageUrl} (ref {ref}).` | One parameterized template serves #15/#16 |
-| 16 | Reschedule by recipient | Recipient moves the call | Caller | MVP | needed | `Hi, it's {recipientName} - can we move our call to {newWhen} instead of {oldWhen}? Re: {reason}. Confirm: {manageUrl} (ref {ref}).` | |
+| 15 | Reschedule by caller | Caller moves the call | Recipient | MVP | page action live; SMS send needed | `Hi, it's {callerName} - can we move our call to {newWhen} instead of {oldWhen}? Re: {reason}. Confirm: {manageUrl} (ref {ref}).` | One parameterized template serves #15/#16 |
+| 16 | Reschedule by recipient | Recipient moves the call | Caller | MVP | page action live; SMS send needed | `Hi, it's {recipientName} - can we move our call to {newWhen} instead of {oldWhen}? Re: {reason}. Confirm: {manageUrl} (ref {ref}).` | |
 | 17 | Reschedule request needs approval | One side proposes, other must accept | Other side | Later | needed | `{otherName} asked to move your call to {newWhen}. Accept or keep {oldWhen}: {manageUrl} (ref {ref}).` | If reschedules aren't instant |
 | 18 | Reschedule accepted / declined | Other side answers #17 | Requester | Later | needed | `Done - your call with {otherName} is now {newWhen}. (ref {ref})` / `{otherName} kept the original time: {oldWhen}. (ref {ref})` | Two variants, one scenario |
-| 19 | Cancel by caller | Caller cancels | Recipient | MVP | needed | `Hi, it's {callerName} - I need to cancel our call {when}. Sorry about that. Rebook any time: {manageUrl} (ref {ref}).` | One parameterized template serves #19/#20 |
-| 20 | Cancel by recipient | Recipient cancels | Caller | MVP | needed | `Hi, it's {recipientName} - I need to cancel our call {when}. Sorry about that. Rebook any time: {manageUrl} (ref {ref}).` | |
+| 19 | Cancel by caller | Caller cancels | Recipient | MVP | page action live; SMS send needed | `Hi, it's {callerName} - I need to cancel our call {when}. Sorry about that. Rebook any time: {manageUrl} (ref {ref}).` | One parameterized template serves #19/#20 |
+| 20 | Cancel by recipient | Recipient cancels | Caller | MVP | page action live; SMS send needed | `Hi, it's {recipientName} - I need to cancel our call {when}. Sorry about that. Rebook any time: {manageUrl} (ref {ref}).` | |
 | 21 | Running late | Either side taps "running late" | Other side | Later | needed | `Hi, it's {name} - running about {lateMinutes} minutes late for our call. Still good? {manageUrl} (ref {ref})` | 5/10 min presets |
 | 22 | Callback number changed | Caller updates mobile | Recipient | Later | needed | `Hi, it's {callerName} - please use this number for our call {when}: {callerMobile}. (ref {ref})` | Send from / about the new number carefully |
 
@@ -129,9 +133,9 @@ today, **mockup** = shown in mockups, **needed** = not built.
 
 ## MVP set for hosted receipt page launch (6)
 
-1. **#1 Scheduled note** to recipient (exists; add `{manageUrl}`)
-2. **#2 Scheduled proof** to caller (exists)
-3. **#9 Caller notified confirmed** (the trust moment)
+1. **#1 Scheduled note** to recipient (exists, with `Manage: {manageUrl}` since v0.5.0)
+2. **#2 Scheduled proof** to caller (exists, with caller manage link since v0.5.0)
+3. **#9 Caller notified confirmed** (the trust moment; preview only until SMS sending lands)
 4. **#12/#13 T-5 + starting-now** reminders to caller (notification today, SMS hosted)
 5. **#15/#16 Reschedule** by either side (one parameterized template)
 6. **#19/#20 Cancel** by either side (one parameterized template)

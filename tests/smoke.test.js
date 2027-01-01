@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.4.3');
+  assert.strictEqual(manifest.version, '0.5.0');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -360,6 +360,79 @@ check('v0.4.3 wiring: prominent calendar button, chips above Book', () => {
   assert(content.includes("act === 'pick-when') openWhenPicker()"), 'button opens picker');
   assert(content.indexOf('data-picks') < content.indexOf('data-act="book-confirm"'), 'chips above Book button');
   assert(content.indexOf('data-when-summary') < content.indexOf('data-act="book-confirm"'), 'summary above Book button');
+});
+
+
+// v0.5.0 hosted manage links + label cleanup
+check('cleanLabel strips number/hours soup, keeps names', () => {
+  assert.strictEqual(Lib.cleanLabel('403.569.3325Mon–Sat 8:30–4:30', '+1 (403) 569-3325'), '');
+  assert.strictEqual(Lib.cleanLabel('Centre for Newcomers 403.569.3325 Mon-Sat 8:30-4:30', ''), 'Centre for Newcomers');
+  assert.strictEqual(Lib.cleanLabel('NorthPeak Plumbing & Heating', ''), 'NorthPeak Plumbing & Heating');
+  assert.strictEqual(Lib.cleanLabel('Call us (403) 555-0148', ''), '');
+  assert.strictEqual(Lib.cleanLabel('(403) 555-0148', '(403) 555-0148'), '');
+  assert.strictEqual(Lib.cleanLabel('Open Mon-Fri 9am-5pm — Acme Dental', ''), 'Acme Dental');
+  assert.strictEqual(Lib.cleanLabel('', ''), '');
+  assert.strictEqual(Lib.cleanLabel('4035550148', ''), '');
+  const long = Lib.cleanLabel('A Very Long Business Name That Keeps Going And Going Forever', '');
+  assert(long.length <= 48 && long.endsWith('…'), long);
+});
+check('hosted endpoint validation https-only', () => {
+  assert.strictEqual(Lib.validateHostedEndpoint('https://ringlater.starterdev.com/'), 'https://ringlater.starterdev.com');
+  assert.strictEqual(Lib.validateHostedEndpoint('http://localhost:3000'), 'http://localhost:3000');
+  assert.strictEqual(Lib.validateHostedEndpoint('http://evil.example'), '');
+  assert.strictEqual(Lib.validateHostedEndpoint('https://user:pass@x.example'), '');
+  assert.strictEqual(Lib.validateHostedEndpoint('not a url'), '');
+  assert.strictEqual(Lib.HOSTED_DEFAULT_ENDPOINT, 'https://ringlater.starterdev.com');
+});
+check('hosted payload minimum fields, ext stripped, label cleaned', () => {
+  const p = Lib.hostedPayload({
+    ref: 'RL-AB2C', choice: '15', createdAt: 1000, scheduledFor: 901000,
+    number: '+14035550148;ext=9', display: '+1 (403) 555-0148',
+    label: '403.555.0148Mon-Fri 9-5', host: 'example.com',
+    reason: 'Quote', detail: 'Leak', name: 'Alex', mobile: '(437) 555-0100',
+    pageUrl: 'https://example.com/secret', pageTitle: 'Secret'
+  });
+  assert.strictEqual(p.kind, 'scheduled');
+  assert.strictEqual(p.recipientNumber, '+14035550148');
+  assert.strictEqual(p.callerMobile, '(437) 555-0100');
+  assert(!('recipientLabel' in p), 'garbled label omitted');
+  assert(!('pageUrl' in p) && !('pageTitle' in p), 'no browsing data');
+  const now = Lib.hostedPayload({ ref: 'RL-AB2C', choice: 'now', createdAt: 5000,
+    number: '4035550148', display: '', label: 'Acme Dental', host: '', reason: '', detail: '', name: '', mobile: 'junk' });
+  assert.strictEqual(now.kind, 'call-now');
+  assert.strictEqual(now.scheduledFor, new Date(5000).toISOString());
+  assert.strictEqual(now.recipientLabel, 'Acme Dental');
+  assert(!('callerMobile' in now), 'invalid mobile omitted');
+});
+check('receipt texts carry manage links, reject unsafe urls', () => {
+  const base = { ref: 'RL-AB2C', choice: '30', createdAt: Date.now(),
+    scheduledFor: Date.now() + 1800000, display: '(403) 555-0148', host: '',
+    reason: 'Quote', detail: '', name: 'Alex', mobile: '(437) 555-0100' };
+  const t = Lib.receiptTexts({ ...base,
+    manageUrl: 'https://ringlater.starterdev.com/r/RL-AB2C?t=tok1',
+    callerManageUrl: 'https://ringlater.starterdev.com/r/RL-AB2C?t=tok2' });
+  assert(t.recipient.endsWith('Manage: https://ringlater.starterdev.com/r/RL-AB2C?t=tok1'), t.recipient);
+  assert(t.caller.endsWith('Manage: https://ringlater.starterdev.com/r/RL-AB2C?t=tok2'), t.caller);
+  assert(!t.recipient.includes('tok2') && !t.caller.includes('tok1'), 'each side only its own token');
+  const bad = Lib.receiptTexts({ ...base, manageUrl: 'javascript:alert(1)', callerManageUrl: 'http://evil.example/x' });
+  assert(!bad.recipient.includes('Manage:') && !bad.caller.includes('Manage:'), 'unsafe links omitted');
+  const none = Lib.receiptTexts(base);
+  assert(!none.recipient.includes('Manage:'), 'no link when hosted unavailable');
+});
+check('v0.5.0 wiring: options toggle, background POST, receipt actions', () => {
+  const options = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(options.includes('Hosted manage links') && options.includes('hosted-endpoint'), 'options toggle+endpoint');
+  const optionsJs = fs.readFileSync(path.join(__dirname, '..', 'options.js'), 'utf8');
+  assert(optionsJs.includes('validateHostedEndpoint') && optionsJs.includes('permissions.request'), 'validation + optional permission');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes("endpoint + '/api/receipts'") && bg.includes('hostedPayload'), 'background creates hosted receipt');
+  assert(bg.includes("status: 'unavailable'") && bg.includes("status: 'off'"), 'graceful degradation states');
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('Open manage page') && content.includes('Copy link'), 'receipt manage actions');
+  assert(content.includes('Manage link unavailable right now'), 'honest unavailable line');
+  assert(content.includes('cleanLabel(label, parsed.display)'), 'header label cleanup');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert(!manifest.host_permissions, 'no broad required host permissions');
 });
 
 console.log(`\n${passed} checks passed`);

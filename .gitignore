@@ -18,3 +18,9 @@ node_modules/
 *.key
 credentials*
 *secret*
+web/node_modules/
+web/.next/
+web/.env
+web/.env*.local
+web/*.tsbuildinfo
+web/next-env.d.ts

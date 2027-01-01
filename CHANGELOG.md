@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 — 2026-12-31
+
+- **Hosted manage links.** Scheduling, booking, or calling with a note now
+  creates a private hosted receipt page (`web/`, Next.js + Prisma/Neon)
+  and puts a manage link in both texts — recipient link in the note for
+  them, caller link in your proof. Either side can confirm, reschedule
+  (15/30/60 or book), cancel, or edit detail/callback from their end, no
+  account; timeline records who changed what. Two unguessable tokens
+  (hashes only stored), expiry 7 days after the call. Options toggle +
+  endpoint (default `https://ringlater.starterdev.com`, HTTPS-only,
+  optional per-origin permission on save, minimum-fields payload).
+  Offline / not-yet-deployed degrades gracefully to the local receipt
+  with an honest status line; receipt screen gains Open manage page +
+  Copy link. Real SMS sending still needs a provider; “Text it” carries
+  the link.
+- **Header label cleanup.** Anchor text like
+  “403.569.3325Mon–Sat 8:30–4:30” no longer garbles the popup header —
+  phone shapes and opening-hours soup are stripped, useful names kept
+  (“Centre for Newcomers”), host-only fallback otherwise.
+
 ## 0.4.3 — 2026-12-31
 
 - Book appointment: prominent teal calendar button attached to the
