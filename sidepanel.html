@@ -21,7 +21,7 @@
 <main>
   <section aria-labelledby="quick-h">
     <h2 id="quick-h">Quick schedule</h2>
-    <div class="card">
+    <div class="card" id="quick-card">
       <label class="field" for="quick-number" style="margin-top:0">Phone number
         <small id="quick-detect-status">Checking this page for a number…</small>
       </label>
@@ -32,6 +32,10 @@
         <button data-quick="30">In 30<span class="tile-when" data-quick-when="30"></span></button>
         <button data-quick="60">In 1 hr<span class="tile-when" data-quick-when="60"></span></button>
       </div>
+      <div class="meta" style="margin-top:10px"><strong>Reason</strong> <span>(optional, goes on the receipt)</span></div>
+      <div class="chips" id="quick-reasons" role="group" aria-label="Reason for the call"></div>
+      <input type="text" id="quick-detail" maxlength="140" placeholder="Briefly, what is it about?" aria-label="Call detail">
+      <div class="row"><button id="quick-book">Book appointment…</button></div>
       <p class="meta" id="quick-status" role="status"></p>
     </div>
   </section>

@@ -58,6 +58,8 @@ work exactly as before, just without a link. The web app lives in
 steps. Real SMS *sending* still needs an SMS provider — “Text it to
 them” carries the note and link via your messaging app.
 
+**Calendar + side-panel routing (v0.8.1).** The teal calendar button opens RingLater’s own panel reliably (direct handler, scrolls into view, version stamped in the popup footer so a stale tab is obvious); tabs holding an orphaned older script are taken over on re-injection. With the side panel open, clicking a number routes there instead of a modal — quick-schedule populates with reason/detail, flashes, and takes focus; detection follows tab/page changes and receipts refresh live.
+
 **Email, sync, outcomes, backup (v0.8.0).** Options has a guided email
 setup (verify → preferences → test) for branded receipt/reminder/change
 emails via the hosted endpoint (Resend, env-gated — see `web/README.md`;
@@ -80,7 +82,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.8.0.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.8.1.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.

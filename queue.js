@@ -224,9 +224,6 @@
         if (r && manageUrl(r)) copyText(manageUrl(r), btn, 'Link copied ✓');
       });
     });
-  }
-
-
     historyEl.querySelectorAll('[data-outcome]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-id');
@@ -253,6 +250,7 @@
         });
       });
     });
+  }
   searchEl.addEventListener('input', render);
   document.querySelectorAll('[data-filter]').forEach(function (chip) {
     chip.addEventListener('click', function () {
@@ -300,7 +298,25 @@
     var quickStatus = document.getElementById('quick-status');
     var detectStatus = document.getElementById('quick-detect-status');
     var callLink = document.getElementById('quick-call');
+    var quickCard = document.getElementById('quick-card');
+    var detailInput = document.getElementById('quick-detail');
     var detected = null;
+    var quickReason = '';
+    var lastTabKey = '';
+    var reasonsEl = document.getElementById('quick-reasons');
+    if (reasonsEl) {
+      reasonsEl.innerHTML = Lib.REASONS.map(function (r) {
+        return '<button class="chip" data-quick-reason="' + esc(r) + '" aria-pressed="false">' + esc(r) + '</button>';
+      }).join('');
+      reasonsEl.querySelectorAll('[data-quick-reason]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var was = chip.getAttribute('aria-pressed') === 'true';
+          reasonsEl.querySelectorAll('[data-quick-reason]').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+          chip.setAttribute('aria-pressed', was ? 'false' : 'true');
+          quickReason = was ? '' : chip.getAttribute('data-quick-reason');
+        });
+      });
+    }
     function refreshQuick() {
       var parsed = Lib.parseTel(quickInput.value) || Lib.extractFromText(quickInput.value);
       callLink.href = parsed && !parsed.emergency ? 'tel:' + parsed.number : '#';
@@ -311,19 +327,87 @@
       return parsed;
     }
     quickInput.addEventListener('input', refreshQuick);
-    if (chrome.tabs && chrome.tabs.query) {
+
+    function applyDetected(res, routed) {
+      detected = res;
+      quickInput.value = res.display || res.number;
+      detectStatus.textContent = (routed ? 'From the number you just clicked' : 'Detected on this page') +
+        (res.host ? ' (' + res.host + ')' : '') + (res.label ? ' · ' + res.label : '') + ' — edit if needed.';
+      refreshQuick();
+      if (routed) {
+        quickStatus.textContent = 'Pick Call now, 15, 30, 1 hr, or Book — no popup needed.';
+        if (quickCard) {
+          quickCard.classList.remove('flash');
+          void quickCard.offsetWidth; /* restart animation */
+          quickCard.classList.add('flash');
+          quickCard.scrollIntoView({ block: 'start' });
+        }
+        quickInput.focus();
+        quickInput.select();
+      }
+    }
+    /* Detection follows the active tab/page: poll tab identity (no broad
+       tabs permission needed for id/url of the active tab under
+       activeTab) and re-detect on change, focus, and visibility. A
+       manually typed number is never overwritten by detection. */
+    function detectFromActiveTab() {
+      if (!chrome.tabs || !chrome.tabs.query) return;
       chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        void chrome.runtime.lastError;
         var tab = tabs && tabs[0];
-        if (!tab || tab.id == null) { detectStatus.textContent = 'Type a number, or open a page with one.'; return; }
+        if (!tab || tab.id == null) return;
+        var key = tab.id + '|' + (tab.url || '');
+        if (key === lastTabKey) return;
+        lastTabKey = key;
         chrome.tabs.sendMessage(tab.id, { type: 'RL_FIRST_NUMBER' }, function (res) {
           if (chrome.runtime.lastError || !res || !res.number) {
-            detectStatus.textContent = 'No number detected on this page — type one below.';
+            if (!quickInput.value) detectStatus.textContent = 'No number detected on this page — type one below, or click a number.';
             return;
           }
-          detected = res;
-          if (!quickInput.value) quickInput.value = res.display || res.number;
-          detectStatus.textContent = 'Detected on this page' + (res.host ? ' (' + res.host + ')' : '') + ' — edit if needed.';
-          refreshQuick();
+          var manual = quickInput.value && (!detected ||
+            (quickInput.value !== (detected.display || detected.number)));
+          if (!manual) applyDetected(res, false);
+          else detected = res;
+        });
+      });
+    }
+    detectFromActiveTab();
+    setInterval(detectFromActiveTab, 1500);
+    window.addEventListener('focus', detectFromActiveTab);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) detectFromActiveTab();
+    });
+
+    /* Presence Port: while this panel is open, background routes number
+       clicks here instead of opening the modal popup. */
+    if (isSide && chrome.runtime.connect) {
+      var port = chrome.runtime.connect({ name: 'ringlater-sidepanel' });
+      if (chrome.windows && chrome.windows.getCurrent) {
+        chrome.windows.getCurrent(function (win) {
+          try { port.postMessage({ type: 'RL_SIDE_HELLO', windowId: win && win.id }); } catch (e) {}
+        });
+      }
+      port.onMessage.addListener(function (msg) {
+        if (msg && msg.type === 'RL_SIDE_SCHEDULE' && msg.number) applyDetected(msg, true);
+      });
+    }
+
+    function quickReceipt(choice, mins, parsed) {
+      return new Promise(function (resolve) {
+        chrome.storage.local.get(['settings'], function (res) {
+          var st = res.settings || {};
+          resolve({
+            id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            ref: Lib.makeRef(), createdAt: Date.now(), choice: choice,
+            scheduledFor: choice === 'now' ? null : Date.now() + mins * 60000,
+            number: parsed.number, display: parsed.display || quickInput.value.trim(),
+            host: detected && Lib.digitsOf(detected.number).slice(-10) === Lib.digitsOf(parsed.number).slice(-10) ? (detected.host || '') : '',
+            label: detected && Lib.digitsOf(detected.number).slice(-10) === Lib.digitsOf(parsed.number).slice(-10) ? (detected.label || '') : '',
+            pageTitle: detected && Lib.digitsOf(detected.number).slice(-10) === Lib.digitsOf(parsed.number).slice(-10) ? (detected.pageTitle || '') : '',
+            pageUrl: detected && Lib.digitsOf(detected.number).slice(-10) === Lib.digitsOf(parsed.number).slice(-10) ? (detected.pageUrl || '') : '',
+            reason: quickReason, detail: detailInput ? detailInput.value.trim() : '',
+            name: st.name || '', mobile: st.mobile || ''
+          });
         });
       });
     }
@@ -333,21 +417,7 @@
         if (!parsed) { quickStatus.textContent = 'Enter a valid phone number first.'; return; }
         if (parsed.emergency) { quickStatus.textContent = 'Emergency/service numbers always dial directly.'; return; }
         var mins = Number(btn.getAttribute('data-quick'));
-        chrome.storage.local.get(['settings'], function (res) {
-          var s = res.settings || {};
-          var receipt = {
-            id: 'r' + Date.now().toString(36),
-            ref: Lib.makeRef(),
-            createdAt: Date.now(),
-            choice: String(mins),
-            scheduledFor: Date.now() + mins * 60000,
-            number: parsed.number,
-            display: parsed.display || quickInput.value.trim(),
-            host: detected && detected.number === parsed.number ? (detected.host || '') : '',
-            label: detected && detected.number === parsed.number ? (detected.label || '') : '',
-            reason: '', detail: '',
-            name: s.name || '', mobile: s.mobile || ''
-          };
+        quickReceipt(String(mins), mins, parsed).then(function (receipt) {
           chrome.runtime.sendMessage({ type: 'RL_SAVE', receipt: receipt }, function (resp) {
             void chrome.runtime.lastError;
             quickStatus.textContent = resp && resp.ok
@@ -365,7 +435,32 @@
         e.preventDefault();
         quickStatus.textContent = parsed && parsed.emergency
           ? 'Emergency/service numbers always dial directly.' : 'Enter a valid phone number first.';
+        return;
       }
+      /* Save the call-now receipt first (like the modal), then dial. */
+      e.preventDefault();
+      quickReceipt('now', 0, parsed).then(function (receipt) {
+        chrome.runtime.sendMessage({ type: 'RL_SAVE', receipt: receipt }, function () {
+          void chrome.runtime.lastError;
+          quickStatus.textContent = 'Calling ' + receipt.display + ' · ref ' + receipt.ref;
+          render();
+          window.location.href = 'tel:' + parsed.number;
+        });
+      });
+    });
+    var bookBtn = document.getElementById('quick-book');
+    if (bookBtn) bookBtn.addEventListener('click', function () {
+      var parsed = refreshQuick();
+      if (!parsed || parsed.emergency) { quickStatus.textContent = 'Enter a valid phone number first.'; return; }
+      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        var tab = tabs && tabs[0];
+        if (!tab || tab.id == null) { quickStatus.textContent = 'Open the page with the number, then Book.'; return; }
+        chrome.tabs.sendMessage(tab.id, { type: 'RL_OPEN', number: parsed.number, label: detected ? detected.label || '' : '' }, function () {
+          quickStatus.textContent = chrome.runtime.lastError
+            ? 'Could not open Book on that tab — reload it and try again.'
+            : 'Book opened on the page — pick a day and time there.';
+        });
+      });
     });
     refreshQuick();
     setInterval(refreshQuick, 30000);
@@ -413,7 +508,10 @@
     });
   });
 
-  chrome.storage.onChanged.addListener(render);
+  chrome.storage.onChanged.addListener(function (changes, area) {
+    if (area === 'local' && (changes.receipts || changes.scheduled || changes.settings || changes.updateCheck)) render();
+  });
+  window.addEventListener('focus', render);
   chrome.runtime.sendMessage({ type: 'RL_SYNC' }, function () { void chrome.runtime.lastError; render(); });
   render();
   setInterval(render, 30000);

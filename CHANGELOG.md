@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.8.1 — 2027-01-01
+
+- **Calendar button, double-checked.** Owner screenshot showed the
+  pre-v0.6.1 helper text ("Tap the calendar…"), i.e. that tab was
+  running an orphaned older content script whose button called
+  Chrome's native `showPicker()` — the silent no-op. Current code
+  verified headlessly (SVG-path click opens, second click closes,
+  field click reopens, no errors) and hardened anyway: direct button
+  handler (one click = one toggle, no delegated double-toggle),
+  `aria-expanded`, explicit `[hidden]` CSS, panel scrolls into view,
+  popup footer stamps the running version, and re-injection now
+  takes over/tears down a prior script instead of returning.
+  Manage page gets the same in-page calendar panel (was native-only).
+- **Side panel routing.** With the side panel open (runtime Port
+  presence), clicking a number routes to quick-schedule instead of a
+  modal: number/host/label populate, reason chips + detail, card
+  flashes, focus moves there, page shows a brief "Sent to side
+  panel" toast. Panel closed → normal popup; slow/no reply → popup
+  fallback, never dials. Context menu routes the same way.
+- **Side panel stays current.** Detection re-runs on tab/page change
+  (poll + focus + visibility; manual entry never overwritten),
+  receipts/queue refresh live via storage listener, outcome/email
+  buttons in receipt detail now bind after every render (they were
+  bound once on the empty list), Call now saves its receipt first,
+  and Book opens the full Book flow on the page.
+
 ## 0.8.0 — 2027-01-01
 
 - **Email receipts (guided setup, Direction B).** Options walks you

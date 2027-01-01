@@ -44,7 +44,7 @@
     "activeTab",
     "sidePanel"
   ],
-  "version": "0.8.0",
+  "version": "0.8.1",
   "optional_host_permissions": [
     "https://*/*",
     "http://localhost/*",

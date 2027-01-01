@@ -4,8 +4,18 @@
    opens if the user picks "Call now" (or "Just dial") inside the popup. */
 (function () {
   'use strict';
-  if (window.__ringLaterInjected) return;
-  window.__ringLaterInjected = true;
+  var VERSION = '0.8.1';
+  var prior = window.__ringLaterInjected;
+  if (prior && prior.version === VERSION) return;
+  /* v0.8.1: a tab opened before an update can still hold an orphaned
+     pre-v0.6.1 script whose calendar button calls Chrome's native
+     showPicker() — which silently no-ops in the owner's build (his
+     Jan 1 screenshot still shows the old "Tap the calendar" helper).
+     Take over instead of returning: tear the prior script down when it
+     exposes teardown, and openPopup removes any stale host it left. */
+  if (prior && typeof prior.teardown === 'function') {
+    try { prior.teardown(); } catch (e) { /* legacy script; proceed */ }
+  }
 
   var Lib = window.RingLaterLib;
   var settings = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT };
@@ -202,29 +212,63 @@
 
   function openFromSpan(span) {
     var parsed = Lib.parseTel(span.dataset.ringlaterNumber);
-    if (parsed && shouldIntercept(parsed)) openPopup(parsed, span.textContent.trim());
+    if (parsed && shouldIntercept(parsed)) routeOrPopup(parsed, span.textContent.trim());
+  }
+  /* v0.8.1: if the side panel is open, a number click goes there
+     (quick-schedule populates + flashes) instead of a modal over the
+     page. Background knows via the panel's runtime Port. Any failure
+     or slow reply falls back to the normal popup — never dials. */
+  function routeOrPopup(parsed, label) {
+    var settled = false;
+    function fallback() { if (!settled) { settled = true; openPopup(parsed, label); } }
+    var timer = setTimeout(fallback, 900);
+    try {
+      chrome.runtime.sendMessage({
+        type: 'RL_ROUTE_CLICK',
+        number: parsed.number, display: parsed.display,
+        label: Lib.cleanLabel(label, parsed.display),
+        host: location.hostname, pageTitle: document.title || '', pageUrl: location.href
+      }, function (res) {
+        clearTimeout(timer);
+        if (settled) return;
+        if (chrome.runtime.lastError || !res || res.routed !== 'sidepanel') { fallback(); return; }
+        settled = true;
+        showRoutedToast();
+      });
+    } catch (e) { clearTimeout(timer); fallback(); }
+  }
+  function showRoutedToast() {
+    document.querySelectorAll('#ringlater-host').forEach(function (stale) { stale.remove(); });
+    hostEl = document.createElement('div');
+    hostEl.id = 'ringlater-host';
+    hostEl.setAttribute('data-ringlater-version', VERSION);
+    var shadow = hostEl.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<style>:host{all:initial}.toast{position:fixed;right:18px;bottom:18px;z-index:2147483646;background:#0f766e;color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.28)}</style>' +
+      '<div class="toast" role="status">Sent to RingLater side panel →</div>';
+    document.documentElement.appendChild(hostEl);
+    setTimeout(function () { if (hostEl) { hostEl.remove(); hostEl = null; } }, 2200);
   }
 
   loadSettings();
-  try {
-    chrome.storage.onChanged.addListener(function (changes, area) {
-      if (area === 'local' && changes.settings) {
-        settings = Object.assign(settings, changes.settings.newValue || {});
-        applyDetection();
-      }
-    });
-  } catch (e) { /* ignore */ }
+  function onSettingsChanged(changes, area) {
+    if (area === 'local' && changes.settings) {
+      settings = Object.assign(settings, changes.settings.newValue || {});
+      applyDetection();
+    }
+  }
+  try { chrome.storage.onChanged.addListener(onSettingsChanged); } catch (e) { /* ignore */ }
 
-  document.addEventListener('keydown', function (event) {
+  function onSpanKeydown(event) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     var span = event.target && event.target.closest ? event.target.closest('.ringlater-number') : null;
     if (!span) return;
     event.preventDefault();
     event.stopPropagation();
     openFromSpan(span);
-  }, true);
+  }
+  document.addEventListener('keydown', onSpanKeydown, true);
 
-  document.addEventListener('click', function (event) {
+  function onDocumentClick(event) {
     if (event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var span = event.target && event.target.closest ? event.target.closest('.ringlater-number') : null;
@@ -240,10 +284,11 @@
     if (!shouldIntercept(parsed)) return; // fail open: dial normally
     event.preventDefault();
     event.stopPropagation();
-    openPopup(parsed, anchor.textContent.trim());
-  }, true);
+    routeOrPopup(parsed, anchor.textContent.trim());
+  }
+  document.addEventListener('click', onDocumentClick, true);
 
-  chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+  function onRuntimeMessage(msg, sender, sendResponse) {
     if (!msg) return;
     if (msg.type === 'RL_FIRST_NUMBER') {
       /* Side panel quick-schedule: first tel: link, else first plain-text
@@ -271,7 +316,20 @@
     if (msg.type === 'RL_TEST') {
       openPopup(Lib.parseTel('+1 (403) 555-0148'), 'Test number');
     }
-  });
+  }
+  chrome.runtime.onMessage.addListener(onRuntimeMessage);
+
+  window.__ringLaterInjected = {
+    version: VERSION,
+    teardown: function () {
+      document.removeEventListener('keydown', onSpanKeydown, true);
+      document.removeEventListener('click', onDocumentClick, true);
+      try { chrome.storage.onChanged.removeListener(onSettingsChanged); } catch (e) {}
+      try { chrome.runtime.onMessage.removeListener(onRuntimeMessage); } catch (e) {}
+      if (detectionOn) stopDetection();
+      closePopup();
+    }
+  };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -289,7 +347,7 @@
     if (event.key === 'Escape') {
       event.preventDefault();
       var panel = hostEl && hostEl.shadowRoot.querySelector('[data-calpanel]');
-      if (panel && !panel.hidden) { panel.hidden = true; return; }
+      if (panel && !panel.hidden) { panel.hidden = true; var cb = hostEl.shadowRoot.querySelector('.calbtn'); if (cb) cb.setAttribute('aria-expanded', 'false'); return; }
       closePopup();
     }
     if (event.key === 'Tab' && hostEl) {
@@ -353,6 +411,7 @@
     '.pickchip[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:600}',
     '.pickchip[aria-pressed="true"] small{color:#d7f0e9}',
     '.whensummary{font-size:14px;font-weight:600;color:#1d5c4d;margin-top:9px}',
+    '[hidden]{display:none!important}',
     '.calpanel{margin-top:8px;border:1px solid #cfddd8;border-radius:14px;background:#f8fbfa;padding:12px}',
     '.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px}',
     '.calhead b{font-size:15px}',
@@ -360,7 +419,7 @@
     '.calnav:disabled{opacity:.35;cursor:not-allowed}',
     '.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:9px}',
     '.caldow{text-align:center;font-size:11px;font-weight:700;color:#5b6f6a;padding:2px 0}',
-    '.calday{min-height:40px;border:1px solid transparent;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;color:#14201d;padding:0}',
+    '.calday{min-height:38px;border:1px solid transparent;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;color:#14201d;padding:0}',
     '.calday:hover{border-color:#0f766e}',
     '.calday[aria-pressed="true"]{background:#0f766e;color:#fff;font-weight:700}',
     '.calday:disabled{opacity:.3;cursor:not-allowed;background:transparent}',
@@ -421,8 +480,10 @@
     var state = { reason: '', parsed: parsed, lastReceipt: null };
     var cleanLbl = Lib.cleanLabel(label, parsed.display);
 
+    document.querySelectorAll('#ringlater-host').forEach(function (stale) { stale.remove(); });
     hostEl = document.createElement('div');
     hostEl.id = 'ringlater-host';
+    hostEl.setAttribute('data-ringlater-version', VERSION);
     var shadow = hostEl.attachShadow({ mode: 'open' });
     var style = document.createElement('style');
     style.textContent = CSS;
@@ -463,15 +524,15 @@
       '<label class="booklabel" for="rl-when">Or pick any date and time</label>' +
       '<div class="whenhelp">Tap the field or calendar to pick a day and time — or type it.</div>' +
       '<div class="whenwrap"><input type="datetime-local" id="rl-when" data-field="when" aria-describedby="rl-when-summary rl-when-error">' +
-      '<button type="button" class="calbtn" data-act="pick-when" aria-label="Pick date and time" title="Pick date and time">' +
+      '<button type="button" class="calbtn" data-act="pick-when" aria-label="Pick date and time" aria-expanded="false" aria-controls="rl-calpanel" title="Pick date and time">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +
       '</button></div>' +
-      '<div class="calpanel" data-calpanel hidden></div>' +
+      '<div class="calpanel" id="rl-calpanel" data-calpanel hidden></div>' +
       '<div class="whensummary" id="rl-when-summary" data-when-summary aria-live="polite"></div>' +
       '<div class="whenerr" id="rl-when-error" data-when-error role="alert"></div>' +
       '<button class="confirm" data-act="book-confirm">Book this call</button></div>' +
       '<div class="err" data-err role="alert"></div>' +
-      '<div class="foot"><span class="receipt-note">Either way, you get a text receipt.</span>' +
+      '<div class="foot"><span class="receipt-note">Either way, you get a text receipt. · v' + VERSION + '</span>' +
       '<button class="justdial" data-act="just-dial">Just dial →</button></div>' +
       '</div></div>' +
       '<div data-view="receipt" hidden></div>' +
@@ -573,16 +634,24 @@
         '<button type="button" class="calnative" data-cal="native">Use browser picker instead</button>';
       calPanel.innerHTML = html;
     }
+    var calBtn = shadow.querySelector('.calbtn');
+    function setCalOpen(open) {
+      calPanel.hidden = !open;
+      calBtn.setAttribute('aria-expanded', String(open));
+    }
     function openWhenPicker() {
       calCursor = null;
       renderCal();
-      calPanel.hidden = false;
+      setCalOpen(true);
+      /* Panel sits low in a scrolling sheet/column; bring it into view
+         so a successful open never looks like "nothing happened". */
+      try { calPanel.scrollIntoView({ block: 'nearest' }); } catch (e) {}
       var selDay = calPanel.querySelector('.calday[aria-pressed="true"]');
-      if (selDay) selDay.focus();
+      if (selDay) { try { selDay.focus({ preventScroll: true }); } catch (e) { selDay.focus(); } }
     }
     function toggleWhenPicker() {
       if (calPanel.hidden) openWhenPicker();
-      else { calPanel.hidden = true; whenInput.focus(); }
+      else { setCalOpen(false); whenInput.focus(); }
     }
     function openNativePicker() {
       try {
@@ -591,6 +660,14 @@
       } catch (e) { whenInput.focus(); }
     }
     whenInput.addEventListener('click', function () { if (calPanel.hidden) openWhenPicker(); });
+    /* Direct handler on the button itself (not only sheet delegation):
+       one click = one toggle, and stopPropagation keeps the delegated
+       sheet handler from toggling it straight back closed. */
+    calBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleWhenPicker();
+    });
     calPanel.addEventListener('click', function (e) {
       var dayBtn = e.target.closest('[data-calday]');
       if (dayBtn && !dayBtn.disabled) {
@@ -606,8 +683,8 @@
       if (act === 'prev' || act === 'next') {
         calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + (act === 'next' ? 1 : -1), 1);
         renderCal();
-      } else if (act === 'done') { calPanel.hidden = true; whenInput.focus(); }
-      else if (act === 'native') { calPanel.hidden = true; openNativePicker(); }
+      } else if (act === 'done') { setCalOpen(false); whenInput.focus(); }
+      else if (act === 'native') { setCalOpen(false); openNativePicker(); }
     });
     calPanel.addEventListener('change', function (e) {
       var selEl = e.target.closest('[data-caltime]');
@@ -662,7 +739,7 @@
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
-      if (act === 'pick-when') toggleWhenPicker();
+      if (act === 'pick-when') { /* handled directly on .calbtn */ }
       else if (act === 'back') {
         shadow.querySelector('[data-view="receipt"]').hidden = true;
         shadow.querySelector('[data-view="main"]').hidden = false;

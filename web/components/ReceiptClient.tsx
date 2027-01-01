@@ -59,6 +59,8 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
   const [cancelStep, setCancelStep] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [bookValue, setBookValue] = useState("");
+  const [calOpen, setCalOpen] = useState(false);
+  const [calCursor, setCalCursor] = useState<Date | null>(null);
   const [editDetail, setEditDetail] = useState("");
   const [editMobile, setEditMobile] = useState("");
   const bookInput = useRef<HTMLInputElement>(null);
@@ -113,6 +115,21 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
       setBusy(false);
     }
   }
+
+  // v0.8.1: in-page calendar panel. Native showPicker() silently
+  // no-ops in some Chrome builds (same class as extension v0.6.1), so
+  // the field/calendar button open this panel; native stays an option.
+  const bookDate = bookValue ? new Date(bookValue) : new Date(Date.now() + 3600000);
+  const calMonth = calCursor ?? new Date(bookDate.getFullYear(), bookDate.getMonth(), 1);
+  const toLocalValue = (d: Date) => {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const setBookDate = (d: Date) => setBookValue(toLocalValue(d));
+  const calDays = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate();
+  const calFirstDow = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1).getDay();
+  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+  const thisMonth = new Date(todayStart.getFullYear(), todayStart.getMonth(), 1);
 
   const shell = (children: React.ReactNode) => (
     <main className="wrap">
@@ -312,35 +329,67 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
               type="datetime-local"
               value={bookValue}
               onChange={(e) => setBookValue(e.target.value)}
-              onClick={(e) => {
-                // Same class as extension v0.6.1: field click should open
-                // the picker, not only highlight a segment.
-                try {
-                  e.currentTarget.showPicker?.();
-                } catch {
-                  e.currentTarget.focus();
-                }
-              }}
+              onClick={() => { setCalCursor(null); setCalOpen(true); }}
             />
             <button
               type="button"
               style={{ flex: "0 0 auto", width: "auto" }}
               aria-label="Open calendar picker"
-              onClick={() => {
-                const el = bookInput.current;
-                if (!el) return;
-                // showPicker gives the native calendar on supporting browsers.
-                try {
-                  if (typeof el.showPicker === "function") el.showPicker();
-                  else el.focus();
-                } catch {
-                  el.focus();
-                }
-              }}
+              aria-expanded={calOpen}
+              aria-controls="rl-calpanel"
+              onClick={() => { setCalCursor(null); setCalOpen((v) => !v); }}
             >
               📅 Calendar
             </button>
           </div>
+          {calOpen && (
+            <div className="calpanel" id="rl-calpanel">
+              <div className="calhead">
+                <button type="button" className="calnav" aria-label="Previous month" disabled={calMonth <= thisMonth}
+                  onClick={() => setCalCursor(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))}>‹</button>
+                <b>{calMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</b>
+                <button type="button" className="calnav" aria-label="Next month"
+                  onClick={() => setCalCursor(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))}>›</button>
+              </div>
+              <div className="calgrid" role="group" aria-label="Pick a day">
+                {["Su","Mo","Tu","We","Th","Fr","Sa"].map((d) => <span key={d} className="caldow">{d}</span>)}
+                {Array.from({ length: calFirstDow }).map((_, i) => <span key={`b${i}`} />)}
+                {Array.from({ length: calDays }).map((_, i) => {
+                  const day = i + 1;
+                  const d = new Date(calMonth.getFullYear(), calMonth.getMonth(), day);
+                  const sel = d.getFullYear() === bookDate.getFullYear() && d.getMonth() === bookDate.getMonth() && d.getDate() === bookDate.getDate();
+                  return (
+                    <button key={day} type="button" className="calday" aria-pressed={sel} disabled={d < todayStart}
+                      aria-label={d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+                      onClick={() => { const nd = new Date(bookDate); nd.setFullYear(d.getFullYear(), d.getMonth(), day); setBookDate(nd); }}>
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="caltime">
+                <label htmlFor="rl-cal-hour">Time</label>
+                <select id="rl-cal-hour" aria-label="Hour" value={bookDate.getHours() % 12 === 0 ? 12 : bookDate.getHours() % 12}
+                  onChange={(e) => { const nd = new Date(bookDate); const h = Number(e.target.value) % 12; nd.setHours(h + (bookDate.getHours() >= 12 ? 12 : 0)); setBookDate(nd); }}>
+                  {Array.from({ length: 12 }).map((_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+                </select>
+                <select aria-label="Minute" value={bookDate.getMinutes()}
+                  onChange={(e) => { const nd = new Date(bookDate); nd.setMinutes(Number(e.target.value)); setBookDate(nd); }}>
+                  {Array.from({ length: 12 }).map((_, i) => i * 5).concat(bookDate.getMinutes() % 5 ? [bookDate.getMinutes()] : []).sort((a, b) => a - b)
+                    .map((m) => <option key={m} value={m}>{String(m).padStart(2, "0")}</option>)}
+                </select>
+                <select aria-label="AM or PM" value={bookDate.getHours() >= 12 ? "PM" : "AM"}
+                  onChange={(e) => { const nd = new Date(bookDate); nd.setHours((bookDate.getHours() % 12) + (e.target.value === "PM" ? 12 : 0)); setBookDate(nd); }}>
+                  <option value="AM">AM</option><option value="PM">PM</option>
+                </select>
+                <button type="button" className="primary caldone" onClick={() => setCalOpen(false)}>Done</button>
+              </div>
+              <button type="button" className="calnative" onClick={() => {
+                setCalOpen(false);
+                try { bookInput.current?.showPicker?.(); } catch { bookInput.current?.focus(); }
+              }}>Use browser picker instead</button>
+            </div>
+          )}
           <div className="stack">
             <button
               type="button"

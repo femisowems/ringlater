@@ -406,8 +406,44 @@ function reconcileScheduled() {
   });
 }
 
+/* Side-panel presence (v0.8.1): the panel holds a runtime Port open
+   while visible. Number clicks route to it instead of a modal. */
+var sidePanelPorts = new Set();
+chrome.runtime.onConnect.addListener(function (port) {
+  if (port.name !== 'ringlater-sidepanel') return;
+  port._windowId = null;
+  sidePanelPorts.add(port);
+  port.onMessage.addListener(function (m) {
+    if (m && m.type === 'RL_SIDE_HELLO') port._windowId = m.windowId;
+  });
+  port.onDisconnect.addListener(function () { sidePanelPorts.delete(port); });
+});
+function routeToSidePanel(payload, windowId) {
+  var sent = false;
+  sidePanelPorts.forEach(function (port) {
+    if (windowId != null && port._windowId != null && port._windowId !== windowId) return;
+    try { port.postMessage(Object.assign({ type: 'RL_SIDE_SCHEDULE' }, payload)); sent = true; }
+    catch (e) { sidePanelPorts.delete(port); }
+  });
+  return sent;
+}
+
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg) return;
+  if (msg.type === 'RL_ROUTE_CLICK') {
+    var parsed = Lib.parseTel(msg.number);
+    if (!parsed || parsed.emergency) { sendResponse({ routed: 'popup' }); return; }
+    var payload = {
+      number: parsed.number, display: parsed.display,
+      label: Lib.cleanLabel(String(msg.label || '').slice(0, 200), parsed.display),
+      host: String(msg.host || '').slice(0, 253),
+      pageTitle: String(msg.pageTitle || '').slice(0, 200),
+      pageUrl: String(msg.pageUrl || '').slice(0, 500)
+    };
+    var winId = sender && sender.tab ? sender.tab.windowId : null;
+    sendResponse({ routed: routeToSidePanel(payload, winId) ? 'sidepanel' : 'popup' });
+    return;
+  }
   if (msg.type === 'RL_SAVE' && msg.receipt) {
     var clean = sanitizeReceipt(msg.receipt);
     if (!clean) { sendResponse({ ok: false }); return; }
@@ -621,6 +657,7 @@ chrome.contextMenus.onClicked.addListener(function (info, tab) {
     });
     return;
   }
+  if (routeToSidePanel({ number: parsed.number, display: parsed.display, label: '', host: '', pageTitle: tab.title || '', pageUrl: tab.url || '' }, tab.windowId)) return;
   sendToTab(tab.id, { type: 'RL_OPEN', number: parsed.number, label: '' }, function (ok) {
     if (!ok) {
       chrome.notifications.create('rl-noinject-' + Date.now(), {

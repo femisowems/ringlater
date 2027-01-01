@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.8.0');
+  assert.strictEqual(manifest.version, '0.8.1');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -357,7 +357,7 @@ check('v0.4.3 wiring: prominent calendar button, chips above Book', () => {
   assert(content.includes('aria-label="Pick date and time"') && content.includes('title="Pick date and time"'), 'labelled');
   assert(content.includes('<svg viewBox="0 0 24 24"'), 'inline calendar svg');
   assert(content.includes('Tap the field or calendar to pick a day and time'), 'helper text');
-  assert(content.includes("act === 'pick-when') toggleWhenPicker()"), 'button toggles picker panel');
+  assert(content.includes("calBtn.addEventListener('click'"), 'button toggles picker panel (direct handler v0.8.1)');
   assert(content.indexOf('data-picks') < content.indexOf('data-act="book-confirm"'), 'chips above Book button');
   assert(content.indexOf('data-when-summary') < content.indexOf('data-act="book-confirm"'), 'summary above Book button');
 });
@@ -454,9 +454,9 @@ check('v0.6.1 in-popup calendar panel (native showPicker no-op fix)', () => {
   assert(content.includes("whenInput.addEventListener('click'"), 'field click opens panel');
   assert(content.includes('data-calday') && content.includes('data-caltime'), 'day grid + time selects');
   assert(content.includes('Use browser picker instead') && content.includes('openNativePicker'), 'native still offered');
-  assert(content.includes("panel.hidden = true; return;"), 'Esc closes panel before popup');
+  assert(content.includes("panel.hidden = true;"), 'Esc closes panel before popup');
   const receipt = fs.readFileSync(path.join(__dirname, '..', 'web/components/ReceiptClient.tsx'), 'utf8');
-  assert(receipt.includes('showPicker?.()'), 'manage page field click opens picker');
+  assert(receipt.includes('calpanel') || receipt.includes('showPicker'), 'manage page picker');
 });
 
 check('v0.6.1 receipt Back button preserves + replaces', () => {
@@ -563,4 +563,31 @@ check('v0.8.0 email guided setup + consent', () => {
   assert(bg.includes("'cancelled'") && bg.includes("'rescheduled'"), 'change emails on sync');
 });
 
+check('v0.8.1 calendar button: direct handler, single toggle, stale takeover', () => {
+  const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(c.includes("calBtn.addEventListener('click'"), 'direct button handler');
+  assert(c.includes('e.stopPropagation();\n      toggleWhenPicker();'), 'no delegated double-toggle');
+  assert(c.includes("aria-expanded") && c.includes('scrollIntoView'), 'aria + scroll into view');
+  assert(c.includes('[hidden]{display:none!important}'), 'explicit hidden CSS');
+  assert(c.includes('prior.teardown') && c.includes('data-ringlater-version'), 'stale script takeover + version stamp');
+  assert(c.includes("VERSION = '0.8.1'"), 'version const');
+  const receipt = fs.readFileSync(path.join(__dirname, '..', 'web/components/ReceiptClient.tsx'), 'utf8');
+  assert(receipt.includes('rl-calpanel') && receipt.includes('Use browser picker instead'), 'manage in-page panel');
+});
+check('v0.8.1 side panel routing + live refresh', () => {
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes("port.name !== 'ringlater-sidepanel'") && bg.includes('RL_ROUTE_CLICK') && bg.includes('RL_SIDE_SCHEDULE'), 'port presence + routing');
+  assert(bg.includes('sidePanelPorts.delete(port)'), 'disconnect clears presence');
+  const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(c.includes('routeOrPopup') && c.includes('Sent to RingLater side panel'), 'content routes with toast + fallback');
+  const q = fs.readFileSync(path.join(__dirname, '..', 'queue.js'), 'utf8');
+  assert(q.includes("connect({ name: 'ringlater-sidepanel' })") && q.includes('applyDetected(msg, true)'), 'panel receives routed click');
+  assert(q.includes('detectFromActiveTab') && q.includes('setInterval(detectFromActiveTab, 1500)'), 'detection follows tab/page');
+  assert(q.includes('changes.receipts') && q.includes("window.addEventListener('focus', render)"), 'live receipts refresh');
+  assert(q.includes('data-quick-reason') && q.includes('quick-book'), 'reason chips + book');
+  const side = fs.readFileSync(path.join(__dirname, '..', 'sidepanel.html'), 'utf8');
+  assert(side.includes('quick-reasons') && side.includes('quick-detail') && side.includes('quick-card'), 'side panel UI');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'popup.css'), 'utf8');
+  assert(css.includes('@keyframes rl-flash'), 'flash animation');
+});
 console.log(`\n${passed} checks passed`);
