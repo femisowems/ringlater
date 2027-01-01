@@ -58,6 +58,17 @@ work exactly as before, just without a link. The web app lives in
 steps. Real SMS *sending* still needs an SMS provider — “Text it to
 them” carries the note and link via your messaging app.
 
+**Email, sync, outcomes, backup (v0.8.0).** Options has a guided email
+setup (verify → preferences → test) for branded receipt/reminder/change
+emails via the hosted endpoint (Resend, env-gated — see `web/README.md`;
+honest "not set up yet" until configured), with Email proof on receipts
+and consent-gated "also email them". Manage-page reschedule/cancel/confirm
+now syncs back to your local reminders (poll on startup, every 15 min,
+and on popup/side-panel open). Mark outcomes (Answered / Missed /
+Voicemail / No answer + note) on any receipt. Export/import a JSON backup
+of receipts + settings from Options (secrets excluded; manage links only
+if you opt in).
+
 Every SMS scenario across the call lifecycle (creation, confirmation,
 reminders, reschedule/cancel, outcomes, expiry, compliance, owner alerts)
 is mapped in [docs/SMS-TEMPLATES.md](docs/SMS-TEMPLATES.md), with the MVP
@@ -69,7 +80,7 @@ interception off or exclude specific websites in Options.
 
 ## Install (unpacked, for testing)
 
-1. Unzip `ringlater-extension-v0.7.0.zip` (or clone this repo).
+1. Unzip `ringlater-extension-v0.8.0.zip` (or clone this repo).
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder containing `manifest.json`.

@@ -384,6 +384,13 @@
     '.hosted-status{font-size:13px;line-height:1.45;margin-top:11px;border-radius:12px;padding:9px 12px;background:#eef6f3;color:#1d5c4d}',
     '.hosted-status.warn{background:#fdf3e7;color:#7a4a12}',
     '.manage-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
+    '.outcomechips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
+    '.outcomechips button{min-height:40px;padding:5px 13px;border:1px solid #cfddd8;border-radius:999px;background:#fff;font-size:13.5px;font-weight:600;cursor:pointer;color:#243832}',
+    '.outcomechips button[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff}',
+    '.emailbox{margin-top:12px;border:1px solid #d7e2de;border-radius:14px;padding:11px 12px;background:#f8fbfa}',
+    '.emailbox input[type="email"]{width:100%;min-height:44px;border:1px solid #cfddd8;border-radius:11px;padding:8px 11px;font-size:14.5px;box-sizing:border-box;margin-top:8px}',
+    '.consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#33473f;margin-top:9px;line-height:1.4;cursor:pointer}',
+    '.consent input{flex:none;width:20px;height:20px;accent-color:#0f766e}',
     '.receipt-mode .status{display:none}',
     '.receipt-mode .num{font-size:16px;color:#33473f}',
     '.success{display:flex;align-items:center;gap:11px;margin-top:12px}',
@@ -646,6 +653,12 @@
         refreshWhen();
         return;
       }
+      var oc = e.target.closest('[data-outcome]');
+      if (oc && state.lastReceipt) {
+        shadow.querySelectorAll('[data-outcome]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === oc)); });
+        try { chrome.runtime.sendMessage({ type: 'RL_OUTCOME', id: state.lastReceipt.id, outcome: oc.getAttribute('data-outcome'), note: '' }, function () { void chrome.runtime.lastError; }); } catch (e2) {}
+        return;
+      }
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
@@ -680,6 +693,23 @@
       }
       else if (act === 'copy') copyReceipt(btn);
       else if (act === 'copy-link') copyText(btn, btn.getAttribute('data-url') || '');
+      else if (act === 'email-proof' || act === 'email-them') {
+        var statusEl = shadow.querySelector('[data-email-status]');
+        var toThem = '', consent = false;
+        if (act === 'email-them') {
+          toThem = (shadow.querySelector('[data-them-email]').value || '').trim();
+          consent = shadow.querySelector('[data-them-consent]').checked;
+          if (!Lib.validEmail(toThem)) { statusEl.textContent = 'Enter their email first.'; return; }
+          if (!consent) { statusEl.textContent = 'Tick the consent box first — only email people who agreed.'; return; }
+        }
+        btn.disabled = true; statusEl.textContent = 'Sending…';
+        try {
+          chrome.runtime.sendMessage({ type: 'RL_EMAIL_SEND', id: state.lastReceipt.id, toThem: toThem, consent: consent }, function (res) {
+            void chrome.runtime.lastError; btn.disabled = false;
+            statusEl.textContent = res && res.ok ? 'Emailed ✓' : (res && res.skipped ? 'Email is off or paused — set it up in RingLater Options > Email receipts.' : (res && res.detail) || 'Email could not be sent — check Options > Email receipts.');
+          });
+        } catch (e2) { btn.disabled = false; statusEl.textContent = 'Email could not be sent.'; }
+      }
     });
 
     function dial(p) { window.location.href = 'tel:' + p.number; }
@@ -771,6 +801,16 @@
         '<div class="actions">' +
         '<button class="btn" data-act="copy">' + (receiptSeg === 'caller' ? 'Copy proof' : 'Copy note') + '</button>' +
         '<a class="btn" href="' + smsHref + '">Text it to them</a></div>' + manageActions +
+        '<div class="emailbox"><b style="font-size:13.5px">Email + outcome</b>' +
+        '<div class="actions" style="margin-top:8px"><button class="btn" data-act="email-proof">Email proof to me</button>' +
+        '<button class="btn" data-act="email-them">Email it to them</button></div>' +
+        '<input type="email" data-them-email placeholder="Their email (only if they agreed)" autocomplete="off">' +
+        '<label class="consent"><input type="checkbox" data-them-consent><span>They agreed to receive this receipt by email.</span></label>' +
+        '<div class="honest" data-email-status role="status"></div>' +
+        '<div style="font-size:13px;font-weight:600;color:#33473f;margin-top:10px">Outcome — how did it go?</div>' +
+        '<div class="outcomechips">' + Lib.OUTCOMES.map(function (o) {
+          return '<button data-outcome="' + o + '" aria-pressed="' + String(receipt.outcome === o) + '">' + o + '</button>';
+        }).join('') + '</div></div>' +
         '<button class="done" data-act="close">Done</button>' +
         (isNow ? '' : '<button class="quiet" data-act="just-dial">Call now instead</button>') +
         '<div class="honest">RingLater can’t send SMS itself — “Text it” opens your messaging app with the note (and manage link, when ready) prefilled.</div>';

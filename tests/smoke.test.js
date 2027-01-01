@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.7.0');
+  assert.strictEqual(manifest.version, '0.8.0');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -506,6 +506,61 @@ check('v0.7.0 notification buttons: call + snooze 10', () => {
   assert(bg.includes('onButtonClicked'), 'button handler');
   assert(bg.includes('Date.now() + 10 * 60000'), 'snooze 10 minutes');
   assert(bg.includes("chrome.tabs.create({ url: 'tel:' + item.number })"), 'call button dials');
+});
+
+
+check('v0.8.0 reminder sync: server wins, outcome preserved', () => {
+  const local = { choice: '30', scheduledFor: 1000000, status: 'scheduled', outcome: 'Missed', detail: 'old' };
+  const out = Lib.applyHostedSync(local, { status: 'rescheduled', scheduledFor: new Date(2000000).toISOString(), detail: 'new' });
+  assert.strictEqual(out.changed, true);
+  assert.strictEqual(out.receipt.scheduledFor, 2000000);
+  assert.strictEqual(out.receipt.outcome, 'Missed');
+  assert.strictEqual(out.receipt.detail, 'new');
+  assert(out.receipt.syncNote.includes('time moved'));
+  const cancelled = Lib.applyHostedSync(local, { status: 'cancelled', scheduledFor: new Date(1000000).toISOString() });
+  assert.strictEqual(cancelled.receipt.status, 'cancelled');
+  const confirmed = Lib.applyHostedSync(local, { status: 'confirmed', scheduledFor: new Date(1000000).toISOString() });
+  assert.strictEqual(confirmed.receipt.status, 'confirmed');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes("periodInMinutes:15") && bg.includes('RL_SYNC') && bg.includes('syncHosted();'), 'poll alarm + startup + on-open');
+});
+check('v0.8.0 outcomes everywhere', () => {
+  assert.strictEqual(Lib.OUTCOMES.join(','), 'Answered,Missed,Voicemail,No answer');
+  const q = fs.readFileSync(path.join(__dirname, '..', 'queue.js'), 'utf8');
+  assert(q.includes('data-outcome') && q.includes('data-outcome-note') && q.includes('r.outcome, r.outcomeNote'), 'queue UI + search');
+  const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(c.includes('data-outcome') && c.includes('RL_OUTCOME'), 'receipt screen chips');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes('rl-outcome-note-') && bg.includes('How did the call go?'), 'follow-up notification');
+});
+check('v0.8.0 export/import round-trip, secrets excluded', () => {
+  const settings = { name: 'Alex', webhookUrl: 'https://secret.example', email: { address: 'a@example.com', verified: true, token: 'SECRET', prefs: { receipts: true } } };
+  const receipts = [{ id: 'r1', ref: 'RL-AB23', choice: '30', number: '+14035550148', display: '(403) 555-0148', scheduledFor: 2000000, createdAt: 1000, outcome: 'Answered', outcomeNote: 'Booked', manageUrl: 'https://x/r/RL-AB23?t=SECRET' }];
+  const exp = Lib.buildExport(settings, receipts, {});
+  const text = JSON.stringify(exp);
+  assert(!text.includes('SECRET'), 'no tokens/webhook/links by default');
+  assert.strictEqual(exp.receipts[0].outcome, 'Answered');
+  const parsed = Lib.parseImport(text);
+  assert.strictEqual(parsed.ok, true);
+  assert.strictEqual(parsed.data.receipts.length, 1);
+  const withLinks = Lib.buildExport(settings, receipts, { includeLinks: true });
+  assert(withLinks.warning.includes('private') && JSON.stringify(withLinks).includes('manageUrl'), 'links opt-in with warning');
+  assert.strictEqual(Lib.parseImport('{"nope":1}').ok, false);
+  assert.strictEqual(Lib.mergeReceipts(receipts, [{ id: 'r2', ref: 'RL-CD45', createdAt: 2000 }], 'merge').length, 2);
+  assert.strictEqual(Lib.mergeReceipts(receipts, [{ id: 'r2', ref: 'RL-CD45', createdAt: 2000 }], 'replace').length, 1);
+  const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(o.includes('export-btn') && o.includes('import-file') && o.includes('import-merge'), 'options UI');
+});
+check('v0.8.0 email guided setup + consent', () => {
+  assert.strictEqual(Lib.validEmail('a@example.com'), true);
+  assert.strictEqual(Lib.validEmail('nope'), false);
+  const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
+  assert(o.includes('email-start') && o.includes('email-code') && o.includes('email-pref-reminders') && o.includes('email-test') && o.includes('email-pause'), 'guided steps');
+  const c = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(c.includes('email-proof') && c.includes('data-them-consent') && c.includes('only email people who agreed'), 'receipt email + consent gate');
+  const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  assert(bg.includes("maybeEmail(data.settings, item, 'reminder')"), 'reminder email on soon alarm');
+  assert(bg.includes("'cancelled'") && bg.includes("'rescheduled'"), 'change emails on sync');
 });
 
 console.log(`\n${passed} checks passed`);

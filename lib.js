@@ -7,6 +7,7 @@
   /* NANP N11 service codes (211/311/411/511/611/711/811/911) dial directly too. */
   var SERVICE_CODES = ['211','311','411','511','611','711','811'];
   var REASONS = ['Quote', 'Emergency', 'Existing job', 'Billing', 'Reschedule', 'Other'];
+  var OUTCOMES = ['Answered', 'Missed', 'Voicemail', 'No answer'];
 
   /* Update feed: the public repo's GitHub Releases API (single place to
      change if the feed ever moves to a hosted file). The automatic
@@ -522,10 +523,72 @@
     return '';
   }
 
+
+  /* ---- v0.8.0: outcomes, reminder sync, export/import, email ---- */
+  function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim()) && String(v).length<=254;}
+  /* Apply hosted receipt state to local receipt. Server wins for status/time/
+     reason/detail/callback; local outcome/note/links preserved. Returns
+     {receipt, changed, note} — pure, used by background sync + tests. */
+  function applyHostedSync(local, hosted, timeline){
+    var r=Object.assign({},local); var notes=[];
+    var serverStatus=hosted&&hosted.status;
+    var when=hosted&&hosted.scheduledFor?Date.parse(hosted.scheduledFor):NaN;
+    if(!isNaN(when)&&r.choice!=='now'&&when!==r.scheduledFor){r.scheduledFor=when;notes.push('time moved to '+fmtWhenAt(when));}
+    if(serverStatus==='cancelled'&&r.status!=='cancelled'){r.status='cancelled';notes.push('cancelled on manage page');}
+    else if(serverStatus==='confirmed'&&r.status!=='confirmed'){r.status='confirmed';notes.push('confirmed on manage page');}
+    else if((serverStatus==='rescheduled'||serverStatus==='scheduled')&&r.status!=='scheduled'&&r.status!=='confirmed'){r.status='scheduled';}
+    else if(serverStatus==='rescheduled'&&r.status==='confirmed'){r.status='scheduled';notes.push('rescheduled — needs confirm');}
+    if(hosted){
+      if(typeof hosted.reason==='string'&&hosted.reason&&hosted.reason!==r.reason)r.reason=hosted.reason.slice(0,60);
+      if(typeof hosted.detail==='string'&&hosted.detail!==(r.detail||''))r.detail=hosted.detail.slice(0,500);
+      if(typeof hosted.callerMobile==='string'&&hosted.callerMobile)r.mobile=hosted.callerMobile.slice(0,32);
+      if(hosted.updatedAt)r.hostedUpdatedAt=hosted.updatedAt;
+    }
+    if(notes.length)r.syncNote='Synced: '+notes.join('; ')+'.';
+    r.lastSyncedAt=Date.now();
+    return {receipt:r,changed:notes.length>0||r.scheduledFor!==local.scheduledFor||r.status!==local.status,note:r.syncNote||''};
+  }
+  function stripReceiptForExport(r,includeLinks){
+    var o={};['id','ref','createdAt','choice','scheduledFor','number','display','host','label','reason','detail','name','mobile','status','outcome','outcomeNote','outcomeAt','syncNote'].forEach(function(k){if(r[k]!=null&&r[k]!=='')o[k]=r[k];});
+    if(includeLinks){if(r.manageUrl)o.manageUrl=r.manageUrl;if(r.callerManageUrl)o.callerManageUrl=r.callerManageUrl;}
+    return o;
+  }
+  function buildExport(settings,receipts,opts){
+    opts=opts||{};var s=Object.assign({},settings||{});
+    /* Never export secrets: email verification token + webhook URL stay home. */
+    var email=s.email?{address:s.email.address||'',verified:!!s.email.verified,paused:!!s.email.paused,prefs:s.email.prefs||{}}:undefined;
+    delete s.webhookUrl; if(email)s.email=email; else delete s.email;
+    return {app:'RingLater',kind:'ringlater-export',version:1,exportedAt:new Date().toISOString(),
+      includesManageLinks:!!opts.includeLinks,
+      warning:opts.includeLinks?'Contains private manage links — anyone with this file can confirm/reschedule/cancel these calls. Keep it private.':'Manage links and secrets excluded.',
+      settings:s,receipts:(receipts||[]).map(function(r){return stripReceiptForExport(r,opts.includeLinks);})};
+  }
+  function parseImport(text){
+    var data;try{data=typeof text==='string'?JSON.parse(text):text;}catch(e){return {ok:false,error:'That file is not valid JSON.'};}
+    if(!data||data.kind!=='ringlater-export'||!Array.isArray(data.receipts))return {ok:false,error:'That is not a RingLater export file.'};
+    if(data.receipts.length>500)return {ok:false,error:'Export has too many receipts (max 500).'};
+    var receipts=data.receipts.filter(function(r){return r&&typeof r==='object'&&/^RL-[A-Z0-9]{4}$/.test(r.ref||'')&&r.number&&['now','15','30','60','book'].indexOf(r.choice)!==-1;});
+    var settings=(data.settings&&typeof data.settings==='object')?data.settings:{};
+    delete settings.webhookUrl; if(settings.email)delete settings.email.token;
+    return {ok:true,data:{settings:settings,receipts:receipts},skipped:data.receipts.length-receipts.length};
+  }
+  function mergeReceipts(existing,imported,mode){
+    if(mode==='replace')return (imported||[]).slice(0,200);
+    var seen={};var out=[];
+    (imported||[]).concat(existing||[]).forEach(function(r){var k=r.id||r.ref;if(seen[k])return;seen[k]=1;out.push(r);});
+    return out.sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).slice(0,200);
+  }
+
   global.RingLaterLib = {
     EMERGENCY: EMERGENCY,
     SERVICE_CODES: SERVICE_CODES,
     REASONS: REASONS,
+    OUTCOMES: OUTCOMES,
+    validEmail: validEmail,
+    applyHostedSync: applyHostedSync,
+    buildExport: buildExport,
+    parseImport: parseImport,
+    mergeReceipts: mergeReceipts,
     digitsOf: digitsOf,
     parseTel: parseTel,
     isEmergency: isEmergency,

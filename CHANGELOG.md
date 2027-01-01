@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.0 — 2027-01-01
+
+- **Email receipts (guided setup, Direction B).** Options walks you
+  through it: enter email → 6-digit code → choose receipts / reminders /
+  changes → send a test. Branded HTML + plain-text emails (receipt,
+  reminder, rescheduled, cancelled, call-now proof) with Manage + Call
+  buttons. **Email proof** on the receipt screen and in receipt detail;
+  **also email them** only with their email + an explicit consent tick.
+  Pause / change / remove any time. Sending runs server-side via Resend
+  and is env-gated: until `RESEND_API_KEY` + `EMAIL_FROM` are configured
+  (see `web/README.md`), setup says so plainly and nothing is sent.
+- **Reminder sync.** The extension polls hosted receipt status (startup,
+  every 15 minutes, and when the popup/side panel opens). Reschedule,
+  cancel, or confirm on the manage page and your local receipt, alarms,
+  and queue follow — server wins, your outcome note is preserved, and a
+  "Synced: …" note shows what changed. Offline is a graceful no-op.
+- **Outcome marking.** Answered / Missed / Voicemail / No answer + note
+  on receipt detail (toolbar + side panel) and the receipt screen, a
+  follow-up notification 15 minutes after due time, outcome in search
+  and exports. Closes issue #5.
+- **Export / import.** Options backup to JSON (receipts incl. outcomes +
+  settings; secrets never exported, manage links only on explicit opt-in
+  with a warning) and restore with merge/replace, validation, and
+  re-armed reminders. Closes issue #4.
+
 ## 0.7.0 — 2027-01-01
 
 - **Whole-extension revamp, Direction A · Compact Modern Evolved.**

@@ -48,8 +48,11 @@
     if (w) document.getElementById('webhook-status').textContent =
       'Last webhook delivery: ' + (w.ok ? '✓ ' : '✕ ') + w.detail + ' (' + Lib.fmtWhen(w.at) + ')';
   });
+  var emailSettings = null;
   chrome.storage.local.get(['settings'], function (res) {
     var s = res.settings || {};
+    emailSettings = s.email || null;
+    renderEmail();
     fields.enabled.checked = s.enabled !== false;
     fields.detectPlain.checked = s.detectPlainText !== false;
     fields.name.value = s.name || '';
@@ -92,7 +95,8 @@
       excludedHosts: Lib.parseExcluded(fields.excluded.value),
       webhookUrl: webhook,
       autoUpdateCheck: fields.autoUpdate.checked,
-      toolbarAction: fields.toolbarSidepanel.checked ? 'sidepanel' : 'popup'
+      toolbarAction: fields.toolbarSidepanel.checked ? 'sidepanel' : 'popup',
+      email: emailSettings || { address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' }
     };
     function save() {
       chrome.storage.local.set({ settings: settings }, function () {
@@ -119,5 +123,120 @@
     } else {
       save();
     }
+  });
+
+  /* ---- Email guided setup (B) + export/import (v0.8.0) ---- */
+  var $ = function (id) { return document.getElementById(id); };
+  var challenge = '';
+  function endpoint() { return Lib.validateHostedEndpoint(fields.hostedEndpoint.value) || Lib.HOSTED_DEFAULT_ENDPOINT; }
+  function emailApi(path, body) {
+    return fetch(endpoint() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) {
+        if (!res.ok) throw new Error(j.message || ('HTTP ' + res.status)); return j; }); });
+  }
+  function saveEmail(em, note) {
+    emailSettings = em;
+    chrome.storage.local.get(['settings'], function (res) {
+      var settings = Object.assign({}, res.settings || {}, { email: em });
+      chrome.storage.local.set({ settings: settings }, function () { renderEmail(); if (note) $('email-status').textContent = note; });
+    });
+  }
+  function renderEmail() {
+    var em = emailSettings || {};
+    var verified = !!(em.verified && em.token);
+    $('email-address').value = em.address || $('email-address').value || '';
+    $('email-step-prefs').hidden = !verified;
+    $('email-step-done').hidden = !verified;
+    if (verified) {
+      var prefs = em.prefs || {};
+      $('email-pref-receipts').checked = prefs.receipts !== false;
+      $('email-pref-reminders').checked = prefs.reminders !== false;
+      $('email-pref-changes').checked = prefs.changes !== false;
+      $('email-done-line').textContent = em.paused ? 'Email receipts paused for ' + em.address + '.' : 'Email receipts are on for ' + em.address + '.';
+      $('email-pause').textContent = em.paused ? 'Resume' : 'Pause';
+      $('email-state').textContent = 'Verified ✓ — from RingLater via the hosted endpoint.';
+    } else {
+      $('email-state').textContent = em.address ? 'Not verified yet — send a code to finish.' : 'Not set up yet.';
+    }
+  }
+  chrome.storage.local.get(['emailStatus'], function (res) {
+    if (res.emailStatus) $('email-status').textContent = 'Last email: ' + (res.emailStatus.ok ? '✓ ' : '') + res.emailStatus.detail + ' (' + Lib.fmtWhen(res.emailStatus.at) + ')';
+  });
+  $('email-start').addEventListener('click', function () {
+    var email = $('email-address').value.trim().toLowerCase();
+    if (!Lib.validEmail(email)) { $('email-status').textContent = 'Enter a valid email address first.'; return; }
+    $('email-status').textContent = 'Sending code…';
+    emailApi('/api/email/start', { email: email }).then(function (j) {
+      challenge = j.challenge; $('email-step-code').hidden = false;
+      $('email-status').textContent = j.message || 'Code sent — check your inbox.';
+      $('email-code').focus();
+    }).catch(function (e) { $('email-status').textContent = e.message; });
+  });
+  $('email-verify').addEventListener('click', function () {
+    var email = $('email-address').value.trim().toLowerCase();
+    emailApi('/api/email/verify', { email: email, code: $('email-code').value.trim(), challenge: challenge })
+      .then(function (j) {
+        $('email-step-code').hidden = true;
+        saveEmail({ address: j.email, verified: true, paused: false, prefs: j.prefs, token: j.token },
+          'Verified ✓ Choose what to receive, then send a test.');
+      }).catch(function (e) { $('email-status').textContent = e.message; });
+  });
+  function currentPrefs() { return { receipts: $('email-pref-receipts').checked, reminders: $('email-pref-reminders').checked, changes: $('email-pref-changes').checked }; }
+  $('email-save-prefs').addEventListener('click', function () {
+    if (!emailSettings || !emailSettings.token) return;
+    emailApi('/api/email/preferences', { token: emailSettings.token, prefs: currentPrefs() })
+      .then(function (j) { saveEmail(Object.assign({}, emailSettings, { prefs: j.prefs, token: j.token }), 'Preferences saved ✓'); })
+      .catch(function (e) { $('email-status').textContent = e.message; });
+  });
+  $('email-test').addEventListener('click', function () {
+    if (!emailSettings || !emailSettings.token) return;
+    $('email-status').textContent = 'Sending test…';
+    emailApi('/api/email/send', { token: emailSettings.token, type: 'test', receipt: {} })
+      .then(function () { $('email-status').textContent = 'Test email sent ✓ Check your inbox.'; })
+      .catch(function (e) { $('email-status').textContent = e.message; });
+  });
+  $('email-pause').addEventListener('click', function () {
+    if (!emailSettings) return;
+    saveEmail(Object.assign({}, emailSettings, { paused: !emailSettings.paused }),
+      emailSettings.paused ? 'Email receipts resumed.' : 'Email receipts paused — nothing will be sent.');
+  });
+  $('email-change').addEventListener('click', function () {
+    saveEmail({ address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' },
+      'Enter the new email and send a code.');
+    $('email-address').value = ''; $('email-address').focus();
+  });
+  $('email-remove').addEventListener('click', function () {
+    saveEmail({ address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' },
+      'Email receipts removed. No more email will be sent.');
+    $('email-address').value = '';
+  });
+
+  $('export-btn').addEventListener('click', function () {
+    chrome.storage.local.get(['settings', 'receipts'], function (res) {
+      var data = Lib.buildExport(res.settings || {}, res.receipts || [], { includeLinks: $('export-links').checked });
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ringlater-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      $('import-status').textContent = 'Exported ' + data.receipts.length + ' receipts' +
+        (data.includesManageLinks ? ' WITH private manage links — keep this file private.' : ' (manage links and secrets excluded).');
+    });
+  });
+  $('import-btn').addEventListener('click', function () {
+    var file = $('import-file').files && $('import-file').files[0];
+    if (!file) { $('import-status').textContent = 'Choose a RingLater backup file first.'; return; }
+    file.text().then(function (text) {
+      var parsed = Lib.parseImport(text);
+      if (!parsed.ok) { $('import-status').textContent = parsed.error; return; }
+      var mode = $('import-replace').checked ? 'replace' : 'merge';
+      chrome.runtime.sendMessage({ type: 'RL_IMPORT', mode: mode, settings: parsed.data.settings, receipts: parsed.data.receipts }, function (res) {
+        void chrome.runtime.lastError;
+        $('import-status').textContent = res && res.ok
+          ? 'Imported ' + res.imported + ' receipts (' + mode + ') — ' + res.total + ' total. Future reminders re-armed.' +
+            (parsed.skipped ? ' Skipped ' + parsed.skipped + ' invalid entries.' : '')
+          : 'Import failed — nothing changed.';
+      });
+    }).catch(function () { $('import-status').textContent = 'Could not read that file.'; });
   });
 })();

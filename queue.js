@@ -49,7 +49,9 @@
       r.scheduledFor && r.scheduledFor > now;
   }
   function statusPill(r, now) {
+    if (r.outcome) return '<span class="pill pill-teal">' + esc(r.outcome) + '</span>';
     if (r.status === 'cancelled') return '<span class="pill pill-red">Cancelled</span>';
+    if (r.status === 'confirmed') return '<span class="pill pill-teal">Confirmed</span>';
     if (r.choice === 'now') return '<span class="pill">Called</span>';
     if (isUpcoming(r, now)) return '<span class="pill pill-teal">' + esc(Lib.countdown(r.scheduledFor, now)) + '</span>';
     if (r.status === 'due') return '<span class="pill pill-amber">Due</span>';
@@ -108,12 +110,18 @@
       '<button data-tab="note" data-id="' + esc(r.id) + '" aria-pressed="' + (tab === 'note') + '">Note for them</button></div>' +
       '<div class="sms">' + esc(stripManage(tab === 'proof' ? texts.caller : texts.recipient)) + '</div>' +
       (url ? '<div class="meta">Manage link ready — either side can confirm, reschedule, cancel or edit.</div>' : '') +
+      (r.syncNote ? '<div class="meta sync-note">' + esc(r.syncNote) + '</div>' : '') +
+      '<div class="meta" style="margin-top:10px"><strong>Outcome</strong>' + (r.outcome ? ' — ' + esc(r.outcome) : ' — how did it go?') + '</div>' +
+      '<div class="outcome-row" role="group" aria-label="Call outcome">' +
+      Lib.OUTCOMES.map(function (o) { return '<button data-outcome="' + esc(o) + '" data-id="' + esc(r.id) + '" aria-pressed="' + (r.outcome === o) + '">' + esc(o) + '</button>'; }).join('') +
+      '</div><input type="text" data-outcome-note="' + esc(r.id) + '" maxlength="300" placeholder="Outcome note (optional)" value="' + esc(r.outcomeNote || '') + '">' +
       '<div class="row">' +
       (url ? '<a class="btn primary" href="' + esc(url) + '" target="_blank" rel="noopener">Open manage</a>' : '') +
       '<a class="btn" href="tel:' + esc(r.number) + '">Call</a>' +
       '<button data-copy="' + esc(r.id) + '">Copy ' + (tab === 'proof' ? 'proof' : 'note') + '</button>' +
       '</div><div class="row">' +
       '<a class="btn" href="' + sms + '">Text it to them</a>' +
+      '<button data-email-proof="' + esc(r.id) + '">Email proof</button>' +
       (url ? '<button data-copy-link="' + esc(r.id) + '">Copy link</button>' : '') +
       (isUpcoming(r, now) ? '<button data-cancel="' + esc(r.id) + '" class="danger">Cancel call</button>' : '') +
       '</div></div>';
@@ -150,7 +158,7 @@
         if (filter === 'upcoming' && !isUpcoming(r, now)) return false;
         if (filter === 'past' && isUpcoming(r, now)) return false;
         if (!q) return true;
-        return [r.display, r.number, r.host, r.label, r.reason, r.detail, r.ref]
+        return [r.display, r.number, r.host, r.label, r.reason, r.detail, r.ref, r.outcome, r.outcomeNote, r.status]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       }).slice(0, 30);
 
@@ -218,6 +226,33 @@
     });
   }
 
+
+    historyEl.querySelectorAll('[data-outcome]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-id');
+        var noteEl = historyEl.querySelector('[data-outcome-note="' + id + '"]');
+        chrome.runtime.sendMessage({ type: 'RL_OUTCOME', id: id, outcome: btn.getAttribute('data-outcome'), note: noteEl ? noteEl.value : '' }, function () {
+          void chrome.runtime.lastError; render();
+        });
+      });
+    });
+    historyEl.querySelectorAll('[data-outcome-note]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var r = lastReceipts.filter(function (x) { return x.id === input.getAttribute('data-outcome-note'); })[0];
+        if (!r) return;
+        chrome.runtime.sendMessage({ type: 'RL_OUTCOME', id: r.id, outcome: r.outcome || '', note: input.value }, function () { void chrome.runtime.lastError; });
+      });
+    });
+    historyEl.querySelectorAll('[data-email-proof]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btn.disabled = true; btn.textContent = 'Sending…';
+        chrome.runtime.sendMessage({ type: 'RL_EMAIL_SEND', id: btn.getAttribute('data-email-proof') }, function (res) {
+          void chrome.runtime.lastError; btn.disabled = false;
+          btn.textContent = res && res.ok ? 'Emailed ✓' : (res && res.skipped ? 'Email off — see Options' : 'Email failed — see Options');
+          setTimeout(function () { btn.textContent = 'Email proof'; }, 2600);
+        });
+      });
+    });
   searchEl.addEventListener('input', render);
   document.querySelectorAll('[data-filter]').forEach(function (chip) {
     chip.addEventListener('click', function () {
@@ -379,6 +414,7 @@
   });
 
   chrome.storage.onChanged.addListener(render);
+  chrome.runtime.sendMessage({ type: 'RL_SYNC' }, function () { void chrome.runtime.lastError; render(); });
   render();
   setInterval(render, 30000);
 })();

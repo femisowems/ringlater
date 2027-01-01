@@ -5,7 +5,7 @@
 importScripts('lib.js');
 var Lib = self.RingLaterLib;
 
-var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT, toolbarAction: 'popup' };
+var DEFAULT_SETTINGS = { name: '', mobile: '', enabled: true, excludedHosts: [], webhookUrl: '', autoUpdateCheck: true, detectPlainText: true, hostedLinks: true, hostedEndpoint: Lib.HOSTED_DEFAULT_ENDPOINT, toolbarAction: 'popup', email: { address: '', verified: false, paused: false, prefs: { receipts: true, reminders: true, changes: true }, token: '' } };
 
 function getAll(cb) {
   chrome.storage.local.get(['settings', 'receipts', 'scheduled'], function (res) {
@@ -69,7 +69,10 @@ function sanitizeReceipt(r) {
     detail: str(r.detail, 140),
     name: str(r.name, 80),
     mobile: str(r.mobile, 32),
-    status: r.choice === 'now' ? 'called' : 'scheduled'
+    status: r.choice === 'now' ? 'called' : 'scheduled',
+    outcome: Lib.OUTCOMES.indexOf(r.outcome) !== -1 ? r.outcome : '',
+    outcomeNote: str(r.outcomeNote, 300),
+    outcomeAt: Number(r.outcomeAt) || null
   };
 }
 
@@ -108,6 +111,7 @@ function saveReceipt(receipt, sendResponse) {
             })
           }, function () {
             maybeWebhook(data.settings, receipt);
+            maybeEmail(data.settings, receipt, receipt.choice === 'now' ? 'call-now' : 'receipt');
             sendResponse({ ok: true, hosted: hosted });
           });
         });
@@ -183,6 +187,74 @@ function maybeWebhook(settings, receipt) {
   }).catch(function () { record(false, 'Could not reach the webhook endpoint.'); });
 }
 
+
+
+/* --- Email receipts (v0.8.0): server sends via Resend when configured;
+   honest status stored, never faked. Token is the signed preferences
+   capability from guided setup in Options. --- */
+function emailEndpoint(settings){return Lib.validateHostedEndpoint(settings.hostedEndpoint||Lib.HOSTED_DEFAULT_ENDPOINT);}
+function maybeEmail(settings, receipt, type, extra, cb){
+  var em=settings&&settings.email;
+  function done(r){ if(cb)cb(r); }
+  if(!em||!em.verified||em.paused||!em.token){done({ok:false,skipped:true});return;}
+  var endpoint=emailEndpoint(settings); if(!endpoint){done({ok:false});return;}
+  var body={token:em.token,type:type,receipt:{ref:receipt.ref,display:receipt.display,number:receipt.number,
+    when:receipt.scheduledFor?Lib.fmtWhenAt(receipt.scheduledFor):Lib.fmtWhenAt(receipt.createdAt),
+    reason:receipt.reason,detail:receipt.detail,host:receipt.host,
+    manageUrl:extra&&extra.toThem?receipt.manageUrl:receipt.callerManageUrl}};
+  if(extra&&extra.toThem){body.toThem=extra.toThem;body.consent=extra.consent===true;}
+  fetch(endpoint+'/api/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(res){return res.json().catch(function(){return {};}).then(function(j){
+      var st={ok:res.ok&&!j.skipped,skipped:!!j.skipped,at:Date.now(),type:type,
+        detail:j.message||(res.ok?'Email sent.':'Email endpoint returned HTTP '+res.status)};
+      chrome.storage.local.set({emailStatus:st}); done(st);});})
+    .catch(function(){var st={ok:false,at:Date.now(),type:type,detail:'Could not reach the email endpoint.'};
+      chrome.storage.local.set({emailStatus:st});done(st);});
+}
+
+/* --- Reminder sync (v0.8.0): poll hosted status for upcoming receipts.
+   Manage-page reschedule/cancel/confirm updates local receipt, alarms and
+   queue; server wins, outcome preserved, offline is a no-op. --- */
+var SYNC_ALARM='rl-sync'; var syncInFlight=false;
+function parseManage(url){try{var u=new URL(url);var m=u.pathname.match(/\/r\/(RL-[A-Z0-9]{4})$/);var t=u.searchParams.get('t');
+  return m&&t?{ref:m[1],token:t,origin:u.origin}:null;}catch(e){return null;}}
+function syncHosted(cb){
+  if(syncInFlight){if(cb)cb({ok:true,changed:0});return;}
+  syncInFlight=true;
+  getAll(function(data){
+    var endpoint=emailEndpoint(data.settings);
+    var targets=data.receipts.filter(function(r){return r.callerManageUrl&&r.status!=='cancelled'&&
+      (r.choice==='now'?Date.now()-r.createdAt<7*24*3600000:(r.scheduledFor&&r.scheduledFor>Date.now()-24*3600000));}).slice(0,30);
+    if(!endpoint||!targets.length){syncInFlight=false;if(cb)cb({ok:true,changed:0});return;}
+    var changed=0,pending=targets.length,updates={};
+    function finish(){
+      if(--pending>0)return;
+      syncInFlight=false;
+      if(!changed){chrome.storage.local.set({syncStatus:{ok:true,at:Date.now(),changed:0}});if(cb)cb({ok:true,changed:0});return;}
+      getAll(function(fresh){
+        var receipts=fresh.receipts.map(function(r){return updates[r.id]||r;});
+        var scheduled=receipts.filter(function(r){return r.choice!=='now'&&r.status!=='cancelled'&&r.scheduledFor&&r.scheduledFor>Date.now()-7*24*3600000;}).slice(0,200);
+        chrome.storage.local.set({receipts:receipts,scheduled:scheduled,syncStatus:{ok:true,at:Date.now(),changed:changed}},function(){
+          scheduled.forEach(function(item){clearAlarmsFor(item.id);if(item.status==='scheduled'||item.status==='confirmed')setAlarmsFor(item);});
+          Object.keys(updates).forEach(function(id){var u=updates[id];
+            if(u.status==='cancelled'){clearAlarmsFor(id);maybeEmail(fresh.settings,u,'cancelled');}
+            else if(u.syncNote&&/time moved/.test(u.syncNote))maybeEmail(fresh.settings,u,'rescheduled');});
+          if(cb)cb({ok:true,changed:changed});
+        });
+      });
+    }
+    targets.forEach(function(r){
+      var parsed=parseManage(r.callerManageUrl);
+      if(!parsed||parsed.origin!==new URL(endpoint).origin){finish();return;}
+      fetch(endpoint+'/api/receipts/'+parsed.ref+'?t='+encodeURIComponent(parsed.token))
+        .then(function(res){return res.ok?res.json():null;})
+        .then(function(j){if(j&&j.receipt){var out=Lib.applyHostedSync(r,j.receipt,j.timeline);
+          if(out.changed){updates[r.id]=out.receipt;changed++;}}finish();})
+        .catch(function(){finish();});
+    });
+  });
+}
+function ensureSyncAlarm(){chrome.alarms.get(SYNC_ALARM,function(a){if(!a)chrome.alarms.create(SYNC_ALARM,{periodInMinutes:15,delayInMinutes:1});});}
 
 /* --- Update checker -----------------------------------------------------
    Load-unpacked extensions cannot install updates by themselves (only the
@@ -346,6 +418,50 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     checkForUpdates(sendResponse);
     return true;
   }
+
+  if (msg.type === 'RL_SYNC') { syncHosted(sendResponse); return true; }
+  if (msg.type === 'RL_OUTCOME' && msg.id) {
+    getAll(function (data) {
+      var outcome = Lib.OUTCOMES.indexOf(msg.outcome) !== -1 ? msg.outcome : '';
+      var patch = { outcome: outcome, outcomeNote: String(msg.note || '').slice(0, 300), outcomeAt: outcome ? Date.now() : null };
+      chrome.storage.local.set({
+        receipts: data.receipts.map(function (r) { return r.id === msg.id ? Object.assign({}, r, patch) : r; }),
+        scheduled: data.scheduled.map(function (r) { return r.id === msg.id ? Object.assign({}, r, patch) : r; })
+      }, function () { sendResponse({ ok: true }); });
+    });
+    return true;
+  }
+  if (msg.type === 'RL_EMAIL_SEND' && msg.id) {
+    getAll(function (data) {
+      var r = data.receipts.filter(function (x) { return x.id === msg.id; })[0];
+      if (!r) { sendResponse({ ok: false, detail: 'Receipt not found.' }); return; }
+      maybeEmail(data.settings, r, msg.emailType || (r.choice === 'now' ? 'call-now' : 'receipt'),
+        { toThem: msg.toThem || '', consent: msg.consent === true }, sendResponse);
+    });
+    return true;
+  }
+  if (msg.type === 'RL_IMPORT' && Array.isArray(msg.receipts)) {
+    getAll(function (data) {
+      var imported = msg.receipts.map(function (r) {
+        var clean = sanitizeReceipt(Object.assign({}, r, { scheduledFor: r.scheduledFor || Date.now() + 3600000 }));
+        if (!clean) return null;
+        clean.scheduledFor = r.choice === 'now' ? null : (Number(r.scheduledFor) || null);
+        clean.status = ['scheduled','confirmed','cancelled','called','due','missed'].indexOf(r.status) !== -1 ? r.status : clean.status;
+        if (Lib.safeManageUrl(r.manageUrl)) clean.manageUrl = r.manageUrl;
+        if (Lib.safeManageUrl(r.callerManageUrl)) clean.callerManageUrl = r.callerManageUrl;
+        return clean;
+      }).filter(Boolean);
+      var receipts = Lib.mergeReceipts(data.receipts, imported, msg.mode === 'replace' ? 'replace' : 'merge');
+      var settings = Object.assign({}, data.settings, msg.settings || {});
+      if (settings.email && data.settings.email && data.settings.email.token) settings.email = Object.assign({}, settings.email, { token: data.settings.email.token });
+      var scheduled = receipts.filter(function (r) { return r.choice !== 'now' && r.status !== 'cancelled' && r.scheduledFor && r.scheduledFor > Date.now() - 7*24*3600000; }).slice(0, 200);
+      chrome.storage.local.set({ receipts: receipts, scheduled: scheduled, settings: settings }, function () {
+        scheduled.forEach(function (item) { clearAlarmsFor(item.id); if (item.scheduledFor > Date.now()) setAlarmsFor(item); });
+        sendResponse({ ok: true, imported: imported.length, total: receipts.length });
+      });
+    });
+    return true;
+  }
   if (msg.type === 'RL_CANCEL' && msg.id) {
     getAll(function (data) {
       clearAlarmsFor(msg.id);
@@ -362,6 +478,12 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 
 chrome.alarms.onAlarm.addListener(function (alarm) {
   if (alarm.name === UPDATE_ALARM) { checkForUpdates(); return; }
+  if (alarm.name === SYNC_ALARM) { syncHosted(); return; }
+  var om = alarm.name.match(/^rl-outcome-(.+)$/);
+  if (om) { getAll(function (data) { var it = data.receipts.filter(function (r) { return r.id === om[1]; })[0];
+    if (it && !it.outcome) chrome.notifications.create('rl-outcome-note-' + it.id, { type: 'basic', iconUrl: 'icons/icon128.png',
+      title: 'How did the call go?', message: it.display + ' · ref ' + it.ref + ' — tap to mark Answered, Missed, Voicemail or No answer.',
+      buttons: [{ title: 'Answered' }, { title: 'Missed' }] }); }); return; }
   var m = alarm.name.match(/^rl-(soon|due)-(.+)$/);
   if (!m) return;
   var kind = m[1], id = m[2];
@@ -386,7 +508,8 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
       requireInteraction: kind === 'due',
       buttons: [{ title: 'Call now' }, { title: 'Snooze 10 min' }]
     });
-    if (kind === 'due') {
+    if (kind === 'soon') maybeEmail(data.settings, item, 'reminder');
+    if (kind === 'due') { chrome.alarms.create('rl-outcome-' + id, { when: Date.now() + 15 * 60000 });
       chrome.storage.local.set({
         scheduled: data.scheduled.map(function (s) {
           return s.id === id ? Object.assign({}, s, { status: 'due' }) : s;
@@ -413,6 +536,11 @@ chrome.notifications.onClicked.addListener(function (notificationId) {
    its alarms + receipt) 10 minutes out. Dismiss is the notification's
    own close. */
 chrome.notifications.onButtonClicked.addListener(function (notificationId, buttonIndex) {
+  var om2 = notificationId.match(/^rl-outcome-note-(.+)$/);
+  if (om2) { chrome.notifications.clear(notificationId);
+    getAll(function (data) { var patch = { outcome: buttonIndex === 0 ? 'Answered' : 'Missed', outcomeAt: Date.now() };
+      chrome.storage.local.set({ receipts: data.receipts.map(function (r) { return r.id === om2[1] ? Object.assign({}, r, patch) : r; }) }); });
+    return; }
   var m = notificationId.match(/^rl-note-(?:soon|due)-(.+)$/);
   if (!m) return;
   var id = m[1];
@@ -460,12 +588,16 @@ chrome.runtime.onInstalled.addListener(function () {
   ensureUpdateAlarm();
   applyPanelBehavior();
   reconcileScheduled();
+  ensureSyncAlarm();
+  syncHosted();
 });
 chrome.runtime.onStartup.addListener(function () {
   ensureContextMenu();
   ensureUpdateAlarm();
   applyPanelBehavior();
   reconcileScheduled();
+  ensureSyncAlarm();
+  syncHosted();
 });
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {

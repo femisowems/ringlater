@@ -197,3 +197,30 @@ Nothing here is deployed yet. When ready:
    `https://ringlater.starterdev.com`), puts the recipient `manageUrl` in
    the note-for-them text and the `callerManageUrl` in the caller's proof,
    and degrades to the local receipt when this app is unreachable.
+
+## Email receipts (v0.8.0) — setup
+
+Email is **env-gated and fail-closed**: without both variables below,
+`/api/email/*` answers `503 setup-required` and the extension says so.
+No email is ever faked as sent.
+
+1. Create a free [Resend](https://resend.com) account (no card needed for
+   the free tier).
+2. Add and verify a sending domain/subdomain, e.g. `ringlater.starterdev.com`
+   or `mail.starterdev.com` — Resend shows the DNS records (SPF/DKIM, and
+   DMARC recommended); add them in Cloudflare DNS, DNS-only.
+3. Create a Resend API key (sending access).
+4. In Vercel project `ringlater` → Settings → Environment Variables
+   (Production + Preview), set:
+   - `RESEND_API_KEY` = the key
+   - `EMAIL_FROM` = `RingLater <receipts@ringlater.starterdev.com>`
+     (address on the verified domain)
+   - Optional `EMAIL_TOKEN_SECRET` = any long random string (signs
+     verification/preferences tokens; defaults to the Resend key).
+5. Redeploy, then check `GET /api/email/status` returns
+   `{"configured":true}` and run the guided setup in extension Options.
+
+Design notes: stateless signed tokens (no new DB tables/migration),
+6-digit codes hashed + 15-minute expiry + rate limits, preferences token
+is the send capability, also-email-them requires explicit consent in the
+request, templates are HTML + plain text with Manage/Call buttons.

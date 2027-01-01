@@ -90,6 +90,61 @@
   <input type="url" id="webhook" placeholder="https://your-endpoint.example/ringlater">
   <p class="note" id="webhook-status" role="status" style="margin-top:8px"></p>
 
+
+  <h2 style="margin-top:28px">Email receipts</h2>
+  <p class="note">Guided setup: verify your email once, choose what to receive,
+  send a test. Receipts, 5-minute reminders, and manage-page changes
+  (reschedule/cancel) can land in your inbox with Manage + Call buttons.
+  Sending runs on the hosted endpoint (Resend); if it is not configured
+  yet, setup says so plainly and nothing is sent.</p>
+  <div class="steps" id="email-steps">
+    <div class="step" data-step="1"><span class="stepnum">1</span>
+      <div class="grow"><strong>Your email</strong>
+        <div class="row"><input type="email" id="email-address" placeholder="you@example.com" autocomplete="email" style="flex:1">
+        <button id="email-start" class="primary">Send code</button></div>
+        <p class="note" id="email-state" role="status"></p></div></div>
+    <div class="step" data-step="2" id="email-step-code" hidden><span class="stepnum">2</span>
+      <div class="grow"><strong>Enter the 6-digit code</strong>
+        <div class="row"><input type="text" id="email-code" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1">
+        <button id="email-verify" class="primary">Verify</button></div></div></div>
+    <div class="step" data-step="3" id="email-step-prefs" hidden><span class="stepnum">3</span>
+      <div class="grow"><strong>What should we email?</strong>
+        <label class="check"><input type="checkbox" id="email-pref-receipts"><span>Receipts <small>(scheduled, booked, call-now proof)</small></span></label>
+        <label class="check"><input type="checkbox" id="email-pref-reminders"><span>Reminders <small>(5 minutes before)</small></span></label>
+        <label class="check"><input type="checkbox" id="email-pref-changes"><span>Changes <small>(rescheduled or cancelled on the manage page)</small></span></label>
+        <div class="row"><button id="email-save-prefs" class="primary">Save preferences</button>
+        <button id="email-test">Send test email</button></div></div></div>
+    <div class="step" data-step="4" id="email-step-done" hidden><span class="stepnum">✓</span>
+      <div class="grow"><strong id="email-done-line">Email receipts are on.</strong>
+        <div class="row"><button id="email-pause">Pause</button>
+        <button id="email-change">Change email</button>
+        <button id="email-remove" class="danger">Remove</button></div></div></div>
+  </div>
+  <p class="note" id="email-status" role="status"></p>
+
+  <h2 style="margin-top:28px">Export / import</h2>
+  <p class="note">Back up receipts (including outcomes) and settings to a JSON
+  file, or restore them after moving the extension folder. Secrets are
+  never exported (email token, webhook URL). Manage links are excluded
+  unless you tick the box — anyone with that file could reschedule or
+  cancel those calls, so keep it private.</p>
+  <label class="check"><input type="checkbox" id="export-links"><span>Include private manage links in the export <small>(keep the file private)</small></span></label>
+  <div class="row" style="margin-top:12px">
+    <button id="export-btn" class="primary">Export backup</button>
+  </div>
+  <label class="field" for="import-file">Import a backup
+    <small>Merge keeps your current receipts and adds the file's (newer copy wins per receipt). Replace swaps everything for the file's receipts.</small>
+  </label>
+  <div class="radio-group" role="radiogroup" aria-label="Import mode">
+    <label class="radio-card"><input type="radio" name="import-mode" id="import-merge" value="merge" checked><span><strong>Merge</strong><small>Recommended</small></span></label>
+    <label class="radio-card"><input type="radio" name="import-mode" id="import-replace" value="replace"><span><strong>Replace</strong><small>File wins entirely</small></span></label>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <input type="file" id="import-file" accept="application/json,.json" style="flex:1">
+    <button id="import-btn">Import</button>
+  </div>
+  <p class="note" id="import-status" role="status"></p>
+
   <h2 style="margin-top:28px">Updates</h2>
   <p class="note" id="version-line"></p>
   <label class="check">

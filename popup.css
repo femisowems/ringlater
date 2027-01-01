@@ -95,3 +95,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 button:disabled{opacity:.55;cursor:default}
 body.page .row>button,body.page .row>.btn{flex:0 1 auto}
 @media(max-width:480px){body.page{padding:22px 16px 36px}.radio-group{flex-direction:column}}
+
+input[type="email"],input[type="file"]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;font:inherit;color:var(--ink)}
+.steps{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.step{display:flex;gap:11px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#f8fbfa}
+.stepnum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.outcome-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.outcome-row button{min-height:38px;padding:5px 12px;border-radius:999px;font-size:13px}
+.outcome-row button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.detail input[type="text"]{margin-top:8px;min-height:42px;font-size:14px}
+.sync-note{color:var(--teal-dark)}
