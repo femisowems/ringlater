@@ -5,6 +5,14 @@
 **Tap a phone number on a website, get a popup with choices — instead of your
 phone app opening straight away.**
 
+<p align="center">
+  <a href="https://ringlater.starterdev.com">
+    <img src="assets/ringlater-walkthrough.gif" alt="Animated RingLater walkthrough: tapping a phone number opens Call now, In 15, In 30, In 60, or Book choices, then a text receipt with a manage link both sides can use to confirm, reschedule, cancel, or edit" width="320">
+  </a>
+</p>
+
+<p align="center"><em>28-second walkthrough — tap a number, pick when it rings (sample demo). Click through to <a href="https://ringlater.starterdev.com">ringlater.starterdev.com</a>.</em></p>
+
 RingLater intercepts clicks on `tel:` phone-number links in Chrome — and,
 since v0.3.0, phone numbers written as plain text on the page too (dotted
 teal underline; click, or Tab + Enter) — and shows a small popup first:
