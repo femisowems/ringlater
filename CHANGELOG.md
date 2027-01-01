@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.1 — 2027-01-01
+
+- **Book date/time picker actually opens.** In some Chrome builds the
+  native `showPicker()` silently does nothing from the extension popup
+  (field clicks only highlighted a segment). Clicking the field or the
+  teal calendar button now opens RingLater's own calendar + time panel
+  in the popup — month grid, hour/minute/AM-PM, Done — with
+  "Use browser picker instead" still available inside it. Typing the
+  segments manually still works; Esc closes the panel first.
+- Manage page: clicking the book field opens its picker too.
+- **Back button on the receipt screen** (← Back, top-left) returns to
+  the popup with number/reason/detail/time preserved; scheduling again
+  replaces the prior receipt and alarms instead of duplicating them.
+
 ## 0.6.0 — 2027-01-01
 
 - **Desktop landscape popup (Layout A).** On wide windows (≥768px) the

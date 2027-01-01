@@ -312,6 +312,15 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
               type="datetime-local"
               value={bookValue}
               onChange={(e) => setBookValue(e.target.value)}
+              onClick={(e) => {
+                // Same class as extension v0.6.1: field click should open
+                // the picker, not only highlight a segment.
+                try {
+                  e.currentTarget.showPicker?.();
+                } catch {
+                  e.currentTarget.focus();
+                }
+              }}
             />
             <button
               type="button"
@@ -321,8 +330,12 @@ export default function ReceiptClient({ refCode, token }: { refCode: string; tok
                 const el = bookInput.current;
                 if (!el) return;
                 // showPicker gives the native calendar on supporting browsers.
-                if (typeof el.showPicker === "function") el.showPicker();
-                else el.focus();
+                try {
+                  if (typeof el.showPicker === "function") el.showPicker();
+                  else el.focus();
+                } catch {
+                  el.focus();
+                }
               }}
             >
               📅 Calendar

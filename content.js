@@ -267,7 +267,12 @@
   }
 
   function onKeydown(event) {
-    if (event.key === 'Escape') { event.preventDefault(); closePopup(); }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      var panel = hostEl && hostEl.shadowRoot.querySelector('[data-calpanel]');
+      if (panel && !panel.hidden) { panel.hidden = true; return; }
+      closePopup();
+    }
     if (event.key === 'Tab' && hostEl) {
       var focusables = hostEl.shadowRoot.querySelectorAll('button, input, [href], summary');
       var list = Array.prototype.filter.call(focusables, function (el) {
@@ -329,6 +334,23 @@
     '.pickchip[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:600}',
     '.pickchip[aria-pressed="true"] small{color:#d7f0e9}',
     '.whensummary{font-size:14px;font-weight:600;color:#1d5c4d;margin-top:9px}',
+    '.calpanel{margin-top:8px;border:1px solid #cfddd8;border-radius:14px;background:#f8fbfa;padding:12px}',
+    '.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+    '.calhead b{font-size:15px}',
+    '.calnav{width:40px;height:40px;border:1px solid #cfddd8;border-radius:10px;background:#fff;cursor:pointer;font-size:17px;color:#0f766e}',
+    '.calnav:disabled{opacity:.35;cursor:not-allowed}',
+    '.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:9px}',
+    '.caldow{text-align:center;font-size:11px;font-weight:700;color:#5b6f6a;padding:2px 0}',
+    '.calday{min-height:40px;border:1px solid transparent;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;color:#14201d;padding:0}',
+    '.calday:hover{border-color:#0f766e}',
+    '.calday[aria-pressed="true"]{background:#0f766e;color:#fff;font-weight:700}',
+    '.calday:disabled{opacity:.3;cursor:not-allowed;background:transparent}',
+    '.calblank{min-height:40px}',
+    '.caltime{display:flex;align-items:center;gap:7px;margin-top:11px;flex-wrap:wrap}',
+    '.caltime label{font-size:13px;font-weight:600;color:#33473f}',
+    '.caltime select{min-height:44px;border:1px solid #cfddd8;border-radius:10px;background:#fff;font-size:15px;padding:6px 8px;color:#14201d}',
+    '.caldone{flex:1;min-height:44px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer;padding:0 16px}',
+    '.calnative{background:none;border:0;color:#0f766e;font-size:12.5px;font-weight:600;cursor:pointer;padding:8px 2px 0;text-decoration:underline}',
     '.whenerr{color:#b42318;font-size:13px;margin-top:6px;display:none}',
     '.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid #e6eeeb;padding-top:11px}',
     '.receipt-note{font-size:12.5px;color:#5b6f6a}',
@@ -351,6 +373,7 @@
     '.success-title{font-size:19px;font-weight:700;letter-spacing:-.01em}',
     '.success-sub{font-size:13px;color:#5b6f6a;margin-top:1px}',
     '.refchip{flex:none;font-size:12px;font-weight:700;letter-spacing:.03em;color:#1d5c4d;background:#eef6f3;border:1px solid #cfddd8;border-radius:999px;padding:5px 9px}',
+    '.backbtn{flex:none;min-height:44px;border:1px solid #cfddd8;border-radius:999px;background:#f4f8f7;color:#0f766e;font-size:14.5px;font-weight:700;cursor:pointer;padding:0 14px}',
     '.segmented{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#eef3f1;border-radius:12px;padding:3px;margin-top:14px}',
     '.segmented button{min-height:44px;border:0;border-radius:9px;background:transparent;font-size:14.5px;font-weight:600;color:#5b6f6a;cursor:pointer}',
     '.segmented button[aria-selected="true"]{background:#fff;color:#14201d;box-shadow:0 1px 4px rgba(20,32,29,.14)}',
@@ -369,7 +392,7 @@
     closePopup();
     lastFocus = document.activeElement;
     var now = Date.now();
-    var state = { reason: '', parsed: parsed };
+    var state = { reason: '', parsed: parsed, lastReceipt: null };
     var cleanLbl = Lib.cleanLabel(label, parsed.display);
 
     hostEl = document.createElement('div');
@@ -412,11 +435,12 @@
       '<div data-book hidden>' +
       '<div class="pickchips" data-picks role="group" aria-label="Quick pick a time"></div>' +
       '<label class="booklabel" for="rl-when">Or pick any date and time</label>' +
-      '<div class="whenhelp">Tap the calendar to pick a day and time.</div>' +
+      '<div class="whenhelp">Tap the field or calendar to pick a day and time — or type it.</div>' +
       '<div class="whenwrap"><input type="datetime-local" id="rl-when" data-field="when" aria-describedby="rl-when-summary rl-when-error">' +
       '<button type="button" class="calbtn" data-act="pick-when" aria-label="Pick date and time" title="Pick date and time">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +
       '</button></div>' +
+      '<div class="calpanel" data-calpanel hidden></div>' +
       '<div class="whensummary" id="rl-when-summary" data-when-summary aria-live="polite"></div>' +
       '<div class="whenerr" id="rl-when-error" data-when-error role="alert"></div>' +
       '<button class="confirm" data-act="book-confirm">Book this call</button></div>' +
@@ -464,15 +488,111 @@
     whenInput.max = Lib.toLocalInputValue(Date.now() + 2 * 365 * 24 * 3600000);
     renderPicks();
     refreshWhen();
-    /* Clicking the field or the prominent calendar button opens the
-       native picker; keyboard focus + typing still edits manually. */
+    /* v0.6.1: native showPicker() silently no-ops in some Chrome builds
+       (owner video Jan 1: field clicks only highlighted segments, no
+       picker, no error to catch). So the field/calendar button open our
+       own calendar+time panel — guaranteed to appear — with the native
+       picker still offered inside it. Keyboard focus + typing segments
+       still edits manually. */
+    var calPanel = shadow.querySelector('[data-calpanel]');
+    var calCursor = null; // Date at first of displayed month
+    function calBase() {
+      var ts = whenTs();
+      return new Date(isNaN(ts) ? Date.now() : ts);
+    }
+    function setWhen(d) {
+      whenInput.value = Lib.toLocalInputValue(d.getTime());
+      refreshWhen();
+    }
+    function renderCal() {
+      var sel = calBase();
+      if (!calCursor) calCursor = new Date(sel.getFullYear(), sel.getMonth(), 1);
+      var year = calCursor.getFullYear(), month = calCursor.getMonth();
+      var firstDow = new Date(year, month, 1).getDay();
+      var days = new Date(year, month + 1, 0).getDate();
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      var monthName = calCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      var html = '<div class="calhead"><button type="button" class="calnav" data-cal="prev" aria-label="Previous month"' +
+        (calCursor <= thisMonth ? ' disabled' : '') + '>‹</button><b>' + esc(monthName) + '</b>' +
+        '<button type="button" class="calnav" data-cal="next" aria-label="Next month">›</button></div>' +
+        '<div class="calgrid" role="group" aria-label="Pick a day">' +
+        ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(function (d) {
+          return '<span class="caldow">' + d + '</span>';
+        }).join('');
+      for (var i = 0; i < firstDow; i++) html += '<span class="calblank"></span>';
+      for (var day = 1; day <= days; day++) {
+        var d = new Date(year, month, day);
+        var isSel = d.getFullYear() === sel.getFullYear() && d.getMonth() === sel.getMonth() && d.getDate() === sel.getDate();
+        html += '<button type="button" class="calday" data-calday="' + day + '" aria-pressed="' + String(isSel) + '"' +
+          ' aria-label="' + esc(d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })) + '"' +
+          (d < today ? ' disabled' : '') + '>' + day + '</button>';
+      }
+      var h24 = sel.getHours(), minute = sel.getMinutes();
+      var h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      function opts(values, current, fmt) {
+        return values.map(function (v) {
+          return '<option value="' + v + '"' + (v === current ? ' selected' : '') + '>' + fmt(v) + '</option>';
+        }).join('');
+      }
+      var hours = [], mins = [];
+      for (var h = 1; h <= 12; h++) hours.push(h);
+      for (var m = 0; m < 60; m += 5) mins.push(m);
+      if (mins.indexOf(minute) === -1) { mins.push(minute); mins.sort(function (a, b) { return a - b; }); }
+      html += '</div><div class="caltime"><label for="rl-cal-hour">Time</label>' +
+        '<select id="rl-cal-hour" data-caltime="hour" aria-label="Hour">' + opts(hours, h12, function (v) { return v; }) + '</select>' +
+        '<select data-caltime="minute" aria-label="Minute">' + opts(mins, minute, function (v) { return (v < 10 ? '0' : '') + v; }) + '</select>' +
+        '<select data-caltime="ampm" aria-label="AM or PM">' + opts(['AM', 'PM'], h24 >= 12 ? 'PM' : 'AM', function (v) { return v; }) + '</select>' +
+        '<button type="button" class="caldone" data-cal="done">Done</button></div>' +
+        '<button type="button" class="calnative" data-cal="native">Use browser picker instead</button>';
+      calPanel.innerHTML = html;
+    }
     function openWhenPicker() {
+      calCursor = null;
+      renderCal();
+      calPanel.hidden = false;
+      var selDay = calPanel.querySelector('.calday[aria-pressed="true"]');
+      if (selDay) selDay.focus();
+    }
+    function toggleWhenPicker() {
+      if (calPanel.hidden) openWhenPicker();
+      else { calPanel.hidden = true; whenInput.focus(); }
+    }
+    function openNativePicker() {
       try {
         if (typeof whenInput.showPicker === 'function') whenInput.showPicker();
         else whenInput.focus();
       } catch (e) { whenInput.focus(); }
     }
-    whenInput.addEventListener('click', openWhenPicker);
+    whenInput.addEventListener('click', function () { if (calPanel.hidden) openWhenPicker(); });
+    calPanel.addEventListener('click', function (e) {
+      var dayBtn = e.target.closest('[data-calday]');
+      if (dayBtn && !dayBtn.disabled) {
+        var d = calBase();
+        d.setFullYear(calCursor.getFullYear(), calCursor.getMonth(), Number(dayBtn.getAttribute('data-calday')));
+        setWhen(d);
+        renderCal();
+        return;
+      }
+      var btn = e.target.closest('[data-cal]');
+      if (!btn || btn.disabled) return;
+      var act = btn.getAttribute('data-cal');
+      if (act === 'prev' || act === 'next') {
+        calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + (act === 'next' ? 1 : -1), 1);
+        renderCal();
+      } else if (act === 'done') { calPanel.hidden = true; whenInput.focus(); }
+      else if (act === 'native') { calPanel.hidden = true; openNativePicker(); }
+    });
+    calPanel.addEventListener('change', function (e) {
+      var selEl = e.target.closest('[data-caltime]');
+      if (!selEl) return;
+      var d = calBase();
+      var hour = Number(calPanel.querySelector('[data-caltime="hour"]').value);
+      var minute = Number(calPanel.querySelector('[data-caltime="minute"]').value);
+      var ampm = calPanel.querySelector('[data-caltime="ampm"]').value;
+      d.setHours((hour % 12) + (ampm === 'PM' ? 12 : 0), minute, 0, 0);
+      setWhen(d);
+    });
     whenInput.addEventListener('input', refreshWhen);
     whenInput.addEventListener('change', refreshWhen);
 
@@ -510,7 +630,12 @@
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
-      if (act === 'pick-when') openWhenPicker();
+      if (act === 'pick-when') toggleWhenPicker();
+      else if (act === 'back') {
+        shadow.querySelector('[data-view="receipt"]').hidden = true;
+        shadow.querySelector('[data-view="main"]').hidden = false;
+        sheet.classList.remove('receipt-mode');
+      }
       else if (act === 'close') closePopup();
       else if (act === 'just-dial') { closePopup(); dial(parsed); }
       else if (act === 'book-toggle') {
@@ -542,9 +667,12 @@
 
     function submit(choice, scheduledFor) {
       showError('');
+      /* Back -> adjust -> schedule again reuses id+ref, so background
+         dedupe replaces the prior receipt/alarms instead of duplicating. */
       var receipt = {
-        id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-        ref: Lib.makeRef(),
+        id: state.lastReceipt ? state.lastReceipt.id
+          : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        ref: state.lastReceipt ? state.lastReceipt.ref : Lib.makeRef(),
         createdAt: Date.now(),
         choice: choice,
         scheduledFor: choice === 'now' ? null : scheduledFor,
@@ -560,6 +688,7 @@
         mobile: field('mobile').value.trim(),
         status: choice === 'now' ? 'called' : 'scheduled'
       };
+      state.lastReceipt = { id: receipt.id, ref: receipt.ref };
       var hostedOn = settings.hostedLinks !== false;
       showReceipt(receipt, hostedOn ? 'pending' : 'off');
       try {
@@ -607,7 +736,7 @@
           '<button class="btn" data-act="copy-link" data-url="' + esc(callerUrl) + '">Copy link</button></div>'
         : '';
       view.innerHTML =
-        '<div class="head"><div class="title">' +
+        '<div class="head"><button class="backbtn" data-act="back" aria-label="Back to previous page">← Back</button><div class="title">' +
         '<div class="num">' + esc(parsed.display) + '</div>' +
         '<div class="sub">' + esc(cleanLbl ? cleanLbl + ' · ' : '') + esc(location.hostname) + '</div>' +
         '</div><button class="close" data-act="close" aria-label="Close">✕</button></div>' +

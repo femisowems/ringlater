@@ -285,7 +285,7 @@ check('extractFromText prefers real shapes, rejects dates', () => {
 });
 check('v0.4.0 wiring: logo, revive, manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.strictEqual(manifest.version, '0.6.0');
+  assert.strictEqual(manifest.version, '0.6.1');
   assert(manifest.description.length <= 132, 'store-length description');
   assert(manifest.permissions.includes('scripting') && manifest.permissions.includes('activeTab'));
   for (const size of [16, 32, 48, 128]) {
@@ -356,8 +356,8 @@ check('v0.4.3 wiring: prominent calendar button, chips above Book', () => {
   assert(content.includes('class="calbtn"') && content.includes('data-act="pick-when"'), 'calendar button');
   assert(content.includes('aria-label="Pick date and time"') && content.includes('title="Pick date and time"'), 'labelled');
   assert(content.includes('<svg viewBox="0 0 24 24"'), 'inline calendar svg');
-  assert(content.includes('Tap the calendar to pick a day and time.'), 'helper text');
-  assert(content.includes("act === 'pick-when') openWhenPicker()"), 'button opens picker');
+  assert(content.includes('Tap the field or calendar to pick a day and time'), 'helper text');
+  assert(content.includes("act === 'pick-when') toggleWhenPicker()"), 'button toggles picker panel');
   assert(content.indexOf('data-picks') < content.indexOf('data-act="book-confirm"'), 'chips above Book button');
   assert(content.indexOf('data-when-summary') < content.indexOf('data-act="book-confirm"'), 'summary above Book button');
 });
@@ -446,6 +446,25 @@ check('v0.6.0 desktop landscape two-column + Book 3 wiring', () => {
   assert(content.includes('.receipt-mode{width:min(640px'), 'receipt wide adaptation');
   const labels = Lib.quickPicks(new Date(2027,0,1,12,0).getTime()).map(p=>p.label);
   assert.strictEqual(labels.join('|'), 'In 2 hours|Tomorrow 9:00 AM|Tomorrow 2:00 PM|Next weekday 9 AM');
+});
+
+check('v0.6.1 in-popup calendar panel (native showPicker no-op fix)', () => {
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('data-calpanel') && content.includes('renderCal'), 'calendar panel');
+  assert(content.includes("whenInput.addEventListener('click'"), 'field click opens panel');
+  assert(content.includes('data-calday') && content.includes('data-caltime'), 'day grid + time selects');
+  assert(content.includes('Use browser picker instead') && content.includes('openNativePicker'), 'native still offered');
+  assert(content.includes("panel.hidden = true; return;"), 'Esc closes panel before popup');
+  const receipt = fs.readFileSync(path.join(__dirname, '..', 'web/components/ReceiptClient.tsx'), 'utf8');
+  assert(receipt.includes('showPicker?.()'), 'manage page field click opens picker');
+});
+
+check('v0.6.1 receipt Back button preserves + replaces', () => {
+  const content = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert(content.includes('data-act="back"') && content.includes('← Back'), 'back button');
+  assert(content.includes("act === 'back'"), 'back action');
+  assert(content.includes('state.lastReceipt ? state.lastReceipt.id'), 'resubmit reuses id (no duplicate)');
+  assert(content.includes('state.lastReceipt ? state.lastReceipt.ref'), 'resubmit reuses ref');
 });
 
 console.log(`\n${passed} checks passed`);
