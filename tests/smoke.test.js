@@ -681,4 +681,23 @@ check('apple hybrid: native scaffold + honest limits', () => {
   assert(!docs.includes('$4.99') && !/per month/.test(docs), 'no pricing introduced');
 });
 
+check('apple icon + themes: asset catalog + adaptive Compact Modern', () => {
+  const fs2 = require('fs');
+  const dir = path.join(__dirname, '..', 'apple/RingLaterApple/Assets.xcassets');
+  const icon = JSON.parse(fs2.readFileSync(path.join(dir, 'AppIcon.appiconset/Contents.json'), 'utf8'));
+  assert(icon.images.length >= 28, 'all icon sizes declared');
+  for (const img of icon.images)
+    assert(fs2.existsSync(path.join(dir, 'AppIcon.appiconset', img.filename)), img.filename + ' exists');
+  for (const c of ['AccentColor', 'RLBackground', 'RLSurface', 'RLInk', 'RLAmber']) {
+    const set = JSON.parse(fs2.readFileSync(path.join(dir, c + '.colorset/Contents.json'), 'utf8'));
+    assert(set.colors.some(x => x.appearances), c + ' has dark variant');
+  }
+  const theme = fs2.readFileSync(path.join(__dirname, '..', 'apple/RingLaterApple/Shared/Theme.swift'), 'utf8');
+  assert(theme.includes('AppearanceChoice') && theme.includes('RingLaterMark') && theme.includes('#2dd4bf'),
+    'theme + appearance picker + logo mark');
+  const proj = fs2.readFileSync(path.join(__dirname, '..', 'apple/RingLaterApple/project.yml'), 'utf8');
+  assert(proj.includes('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon') && proj.includes('Assets.xcassets'),
+    'xcodegen wires icon/assets');
+});
+
 console.log(`\n${passed} checks passed`);

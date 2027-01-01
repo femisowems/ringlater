@@ -81,7 +81,7 @@ struct MenuContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("RingLater").font(.headline)
+            HStack(spacing: 8) { RingLaterMark(size: 28); Text("RingLater").font(.headline) }
             Text("Tap a number. Pick when it rings.")
                 .font(.caption).foregroundStyle(.secondary)
 
@@ -116,9 +116,11 @@ struct MenuContent: View {
             Button("Make RingLater the default for tel: links") {
                 telRouter.makeDefaultTelHandler()
             }
+            AppearancePicker()
             Button("Quit RingLater") { NSApp.terminate(nil) }
         }
         .padding(16)
+        .ringLaterTheme()
         .frame(width: 340)
     }
 }

@@ -61,6 +61,7 @@ struct CompanionView: View {
                         }
                     }
                 }
+                Section("Appearance") { AppearancePicker() }
                 Section {
                     Button("Allow reminder notifications") {
                         UNUserNotificationCenter.current()
@@ -69,6 +70,7 @@ struct CompanionView: View {
                 }
             }
             .navigationTitle("RingLater")
+            .ringLaterTheme()
             .sheet(item: Binding(
                 get: { scheduling.map { IdentifiedPhone(phone: $0) } },
                 set: { scheduling = $0?.phone })) { item in

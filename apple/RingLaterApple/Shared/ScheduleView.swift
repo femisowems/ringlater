@@ -23,12 +23,13 @@ public struct ScheduleView: View {
     }
 
     private let reasons = ["Quote", "Emergency", "Existing job", "Billing", "Reschedule", "Other"]
-    private let teal = Color(red: 0.06, green: 0.46, blue: 0.43) // #0f766e
+    @Environment(\.colorScheme) private var scheme
+    private var teal: Color { RLTheme.teal(scheme) }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: "phone.badge.clock").foregroundStyle(teal)
+                RingLaterMark(size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(phone.display).font(.headline)
                     Text("Tap a number. Pick when it rings.")
@@ -67,6 +68,8 @@ public struct ScheduleView: View {
             Button("Just dial") { dial() }.font(.caption)
         }
         .padding(20)
+        .background(RLTheme.surface(scheme), in: RoundedRectangle(cornerRadius: RLTheme.corner))
+        .ringLaterTheme()
         .frame(minWidth: 320)
     }
 

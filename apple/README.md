@@ -9,7 +9,10 @@ Picked Jan 1, 2027. One product, three Apple surfaces, one shared codebase:
 | **iOS companion + Share Extension** | Queue, reminders, paste/share a number from any app | `RingLaterApple/iOS/` + `ShareExtension/` |
 
 Tagline everywhere: **Tap a number. Pick when it rings.** Style: Compact
-Modern (teal `#0f766e`). Credit: StarterDev. No pricing in the product.
+Modern (teal `#0f766e` light / `#2dd4bf` dark, amber picked-moment dot).
+App icon (all iPhone/iPad/Mac sizes + 1024 marketing) and adaptive
+light/dark colorsets live in `RingLaterApple/Assets.xcassets/`; in-app
+Appearance picker (System/Light/Dark) in menu bar + iOS companion. Credit: StarterDev. No pricing in the product.
 
 ## Build the Safari extension resources
 
