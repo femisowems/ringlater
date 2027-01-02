@@ -1,0 +1,19 @@
+name: Plugin Check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["wordpress/ringlater-embed/**", ".github/workflows/plugin-check.yml"]
+  pull_request:
+    paths: ["wordpress/ringlater-embed/**", ".github/workflows/plugin-check.yml"]
+permissions:
+  contents: read
+jobs:
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: "./wordpress/ringlater-embed"
+          slug: "ringlater-embed"
