@@ -4,7 +4,7 @@ Tags: click to call, callback, scheduling, phone, appointments
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.9.3
+Stable tag: 0.9.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,9 @@ StarterDev. Visit https://ringlater.starterdev.com/ for the live demo and more d
 
 == Changelog ==
 
+= 0.9.4 =
+* Plugin Check pass: internationalized settings screen, uninstall cleanup, and a fix so bookings from the bundled script reach the RingLater service.
+
 = 0.9.3 =
 * Richer plugin listing: full description, features, who-it-is-for, expanded FAQ, and five captioned screenshots.
 * Polished Settings screen with setup steps, live status, and plain-language external-service disclosure.
@@ -153,5 +156,5 @@ StarterDev. Visit https://ringlater.starterdev.com/ for the live demo and more d
 
 == Upgrade Notice ==
 
-= 0.9.3 =
-Listing and settings polish only — no change to how the popup or receipts work.
+= 0.9.4 =
+Recommended update: fixes booking delivery from the bundled popup script.

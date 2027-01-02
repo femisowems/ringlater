@@ -615,6 +615,10 @@ check('v0.9.0 sms consent + embed + wordpress', () => {
   assert(embed.includes("type=\"checkbox\"") && !embed.includes('checked>'), 'embed consent unchecked');
   const wp = fs.readFileSync(path.join(__dirname, '..', 'wordpress/ringlater-embed/ringlater-embed.php'), 'utf8');
   assert(wp.includes('Plugin Name: RingLater Embed') && wp.includes("plugin_dir_url(__FILE__) . 'assets/embed.js'") && !wp.includes('ringlater.starterdev.com/embed.js'), 'wordpress plugin: bundled embed script, no remote load');
+  assert(wp.includes('data-endpoint') && wp.includes("esc_url('https://ringlater.starterdev.com')"), 'wordpress plugin: bundled script posts to hosted service, not WP origin');
+  assert(wp.includes("esc_html__('RingLater Embed', 'ringlater-embed')") || wp.includes("esc_html_e('RingLater Embed', 'ringlater-embed')"), 'wordpress plugin: i18n text domain');
+  const un = fs.readFileSync(path.join(__dirname, '..', 'wordpress/ringlater-embed/uninstall.php'), 'utf8');
+  assert(un.includes('WP_UNINSTALL_PLUGIN') && un.includes("delete_option('ringlater_business')"), 'wordpress plugin: uninstall cleanup');
   const o = fs.readFileSync(path.join(__dirname, '..', 'options.html'), 'utf8');
   assert(o.includes('sms-auto') && o.includes('sms-check') && o.includes('sms-test'), 'options sms section');
 });
